@@ -36,6 +36,7 @@
 .headline {
   color: var(--muted);
   font-weight: 550;
+  overflow-wrap: anywhere;
 }
 .asset-title .coin {
   width: 40px;

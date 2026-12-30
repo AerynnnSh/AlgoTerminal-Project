@@ -165,7 +165,9 @@ export function Detail({ id }: { id: string }) {
               </div>
               <div className="headline">
                 <strong>{format(a.price)}</strong>
-                <Change value={a.day} /> 24h
+                <span>
+                  <Change value={a.day} /> 24h
+                </span>
               </div>
             </div>
             <Status feed={feed.data ? feed : market} />

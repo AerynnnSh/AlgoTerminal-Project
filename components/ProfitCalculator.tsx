@@ -11,9 +11,8 @@ export default function ProfitCalculator({
   symbol: string;
 }) {
   const [investment, setInvestment] = useState("1000");
-  const [target, setTarget] = useState(
-    String(Number((price * 1.1).toPrecision(8))),
-  );
+  const [customTarget, setTarget] = useState<string | null>(null);
+  const target = customTarget ?? String(Number((price * 1.1).toPrecision(8)));
   const result =
     target !== "" ? scenario(Number(investment), price, Number(target)) : null;
   const max = Math.max(price * 3, Number(target) || 0);

@@ -105,6 +105,82 @@ test("indicator warm-up stays empty", () => {
   assert.deepEqual(ema([1, 2, 3, 4], 3), [null, null, 2, 3]);
 });
 
+test("normalizes current and historical data without supplying missing quotes", () => {
+  const row = {
+    id: "bitcoin",
+    name: "Bitcoin",
+    symbol: "btc",
+    current_price: 100,
+  };
+  const data = markets([row, row, null]);
+  assert.equal(data?.length, 1);
+  assert.equal(data?.[0].symbol, "BTC");
+  assert.equal(data?.[0].hour, null);
+  const trend = trends({
+    coins: [
+      {
+        item: {
+          ...row,
+          data: { price: 100, price_change_percentage_24h: { usd: -1 } },
+        },
+      },
+    ],
+  });
+  assert.equal(trend?.[0].day, -1);
+  assert.deepEqual(
+    series(
+      {
+        prices: [
+          [1, 10],
+          [2, null],
+          [3, 15],
+        ],
+      },
+      false,
+    ),
+    [
+      { time: 1, close: 10 },
+      { time: 3, close: 15 },
+    ],
+  );
+  const points = series(
+    [
+      [1, 10, 12, 9, 11],
+      [2, 11, 14, 10, 13],
+    ],
+    true,
+  );
+  assert.deepEqual(points?.[0], {
+    time: 1,
+    open: 10,
+    high: 12,
+    low: 9,
+    close: 11,
+  });
+});
+
+test("cold upstream errors offer retry without a quote or invented timestamp", async () => {
+  const cache = new FeedCache();
+  const failed = await cache.read(
+    "cold",
+    120,
+    async () => new Response(null, { status: 503 }),
+    markets,
+  );
+  assert.equal(failed.data, null);
+  assert.equal(failed.updatedAt, null);
+  assert.equal(failed.error, "Unavailable");
+  assert.ok(failed.retryAt);
+  const invalid = await cache.read(
+    "malformed",
+    120,
+    async () => Response.json([{ price: "unknown" }]),
+    markets,
+  );
+  assert.equal(invalid.error, "No data");
+  assert.equal(invalid.data, null);
+});
+
 test("coalesces requests, honors TTL and preserves timestamp through a 429", async () => {
   const cache = new FeedCache();
   let calls = 0;
