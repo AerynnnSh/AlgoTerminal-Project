@@ -35,10 +35,12 @@ export class FeedCache {
         const r = await load();
         if (r.status === 429) {
           error = "Rate limited";
-          wait = Math.max(
-            10,
-            Math.min(300, Number(r.headers.get("retry-after")) || 60),
-          );
+          const after = r.headers.get("retry-after");
+          const seconds =
+            after && !Number.isFinite(Number(after))
+              ? (Date.parse(after) - Date.now()) / 1000
+              : Number(after);
+          wait = Math.max(1, seconds || 60);
         } else if (r.ok) {
           const data = parse(await r.json());
           if (data != null) {

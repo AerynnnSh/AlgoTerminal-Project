@@ -14,7 +14,7 @@ import {
 } from "recharts";
 import { ChartCandlestick, ChartSpline } from "lucide-react";
 import { format as date } from "date-fns";
-import { sma, ema } from "@/lib/indicators";
+import { sma, ema, intervalLabel } from "@/lib/indicators";
 import { ranges, type Point } from "@/lib/markets";
 import { useFeed } from "@/lib/useFeed";
 import { Status, Waiting } from "./MarketUI";
@@ -115,7 +115,7 @@ function Plot({
             <YAxis
               orientation="right"
               width={88}
-              tickFormatter={(n) => format(n)}
+              tickFormatter={(n) => format(n, true)}
               domain={["auto", "auto"]}
               tickLine={false}
               axisLine={false}
@@ -167,8 +167,9 @@ function Plot({
                 isAnimationActive={false}
               />
             )}
-            {showSma && (
+            {showSma && rows.length > 14 && (
               <Line
+                connectNulls={false}
                 dataKey="sma"
                 stroke="var(--ink)"
                 strokeDasharray="6 3"
@@ -176,8 +177,9 @@ function Plot({
                 isAnimationActive={false}
               />
             )}
-            {showEma && (
+            {showEma && rows.length > 50 && (
               <Line
+                connectNulls={false}
                 dataKey="ema"
                 stroke="var(--warn)"
                 strokeWidth={2}
@@ -212,7 +214,13 @@ export default function CoinChart({ id }: { id: string }) {
       "&mode=" +
       (candle ? "candle" : "area"),
     refresh,
+    true,
   );
+  const shown = new URLSearchParams(chart.dataUrl?.split("?")[1]);
+  const shownDays = Number(shown.get("days")) || days;
+  const shownCandle = shown.get("mode") === "candle";
+  const previous = shownDays !== days || shownCandle !== candle;
+  const latest = chart.data?.at(-1);
   return (
     <section className="panel block-panel chart">
       <div className="heading">
@@ -267,14 +275,33 @@ export default function CoinChart({ id }: { id: string }) {
       </div>
       {chart.data ? (
         <>
+          <p className={previous ? "warning" : "chart-caption"}>
+            {previous && "Still showing "}
+            {shownDays}D {shownCandle ? "OHLC" : "area"} · ~
+            {intervalLabel(chart.data)} per sample
+            {previous &&
+              " · Requested " + days + "D " + (candle ? "OHLC" : "area")}
+          </p>
+          {(showSma || showEma) && (
+            <p className="chart-caption">
+              Periods count closing samples. Lines start at sample 14 (SMA) or
+              50 (EMA).
+            </p>
+          )}
           <Plot
             points={chart.data}
-            days={days}
-            candle={candle}
+            days={shownDays}
+            candle={shownCandle}
             showSma={showSma}
             showEma={showEma}
           />
-          <Status feed={chart} />
+          {latest && (
+            <p className="chart-caption">
+              Last {shownCandle ? "candle" : "sample"} ·{" "}
+              {date(latest.time, "d MMM yyyy, HH:mm")}
+            </p>
+          )}
+          <Status feed={chart} label="History fetched" />
         </>
       ) : (
         <Waiting

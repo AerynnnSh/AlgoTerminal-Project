@@ -1,50 +1,66 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Feed } from "./cache";
+import { retain, requestUrl, type Snapshot } from "./freshness";
 
-export interface Resource<T> extends Feed<T> {
+export interface Resource<T> extends Snapshot<T> {
   busy: boolean;
   retry: () => void;
 }
 const empty = {
   data: null,
+  dataUrl: null,
   updatedAt: null,
   expiresAt: 0,
   error: null,
   busy: true,
 };
 
-export function useFeed<T>(url: string | null, refresh = 0): Resource<T> {
+export function useFeed<T>(
+  url: string | null,
+  refresh = 0,
+  keepPrevious = false,
+): Resource<T> {
   const [state, setState] = useState<
-    Feed<T> & { url: string | null; busy: boolean }
+    Snapshot<T> & { url: string | null; busy: boolean }
   >({ ...empty, url });
   const [attempt, setAttempt] = useState(0);
-  const lastRequest = useRef({ refresh, attempt });
+  const last = useRef({ refresh, attempt });
   useEffect(() => {
     const force =
-      lastRequest.current.refresh !== refresh ||
-      lastRequest.current.attempt !== attempt;
-    lastRequest.current = { refresh, attempt };
+      last.current.refresh !== refresh || last.current.attempt !== attempt;
+    last.current = { refresh, attempt };
     if (!url) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
-    async function load(force: boolean) {
-      if (!url) return;
+    async function load(key: string, force: boolean) {
       setState((old) =>
-        old.url === url ? { ...old, busy: true } : { ...empty, url },
+        old.url === key || keepPrevious
+          ? { ...old, url: key, busy: true, error: null, retryAt: undefined }
+          : { ...empty, url: key },
       );
       let result: Feed<T>;
       try {
-        const r = await fetch(
-          url + (force ? (url.includes("?") ? "&" : "?") + "refresh=1" : ""),
-          {
-            signal: controller.signal,
-            cache: "no-store",
-          },
-        );
-        const payload = await r.json();
-        if (!payload || !("data" in payload)) throw new Error();
-        result = payload;
+        const r = await fetch(requestUrl(key, force), {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        const payload = await r.json().catch(()=>null);
+        if (r.status === 429) {
+          result = {
+            data: null,
+            updatedAt: null,
+            expiresAt: 0,
+            ...payload,
+            error: "Rate limited",
+            retryAt:
+              payload?.retryAt ??
+              Date.now() + 1000 * (Number(r.headers.get("retry-after")) || 60),
+          };
+        } else {
+          if (!payload || !("data" in payload)) throw new Error();
+          result = payload;
+        }
       } catch {
         result = {
           data: null,
@@ -55,28 +71,28 @@ export function useFeed<T>(url: string | null, refresh = 0): Resource<T> {
       }
       if (controller.signal.aborted) return;
       setState((old) => ({
-        ...result,
-        url,
+        ...retain(old, result, key, keepPrevious),
+        url: key,
         busy: false,
-        ...(old.url === url && !result.data && old.data
-          ? { data: old.data, updatedAt: old.updatedAt }
-          : {}),
       }));
       const delay = result.retryAt
         ? Math.max(1000, result.retryAt - Date.now() + 500)
         : result.error
           ? 60000
-          : Math.max(5000, result.expiresAt - Date.now() + 500);
-      timer = setTimeout(() => load(false), delay);
+          : Math.max(1000, result.expiresAt - Date.now());
+      timer = setTimeout(() => load(key, false), delay);
     }
-    void load(force);
+    void load(url, force);
     return () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [url, refresh, attempt]);
-  return {
-    ...(state.url === url ? state : empty),
-    retry: () => setAttempt((v) => v + 1),
-  };
+  }, [url, refresh, attempt, keepPrevious]);
+  const visible =
+    state.url === url
+      ? state
+      : keepPrevious
+        ? { ...state, error: null, busy: true }
+        : empty;
+  return { ...visible, retry: () => setAttempt((n) => n + 1) };
 }

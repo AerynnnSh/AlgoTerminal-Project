@@ -4,8 +4,27 @@
 
 export type Series = Array<number | null>;
 
+// Use the median interval, so an unfinished last candle cannot change the label.
+export function intervalLabel(points: { time: number }[]) {
+  const gaps = points
+    .slice(1)
+    .map((p, i) => p.time - points[i].time)
+    .sort((a, b) => a - b);
+  if (!gaps.length) return "unknown interval";
+  const minutes = Math.max(
+    1,
+    Math.round(gaps[Math.floor(gaps.length / 2)] / 60000),
+  );
+  return minutes % 1440 === 0
+    ? minutes / 1440 + "d"
+    : minutes % 60 === 0
+      ? minutes / 60 + "h"
+      : minutes + "m";
+}
+
 function assertFinite(values: number[]): void {
-  if (!Array.isArray(values)) throw new TypeError("expected an array of numbers");
+  if (!Array.isArray(values))
+    throw new TypeError("expected an array of numbers");
 }
 
 export function sma(values: number[], period: number): Series {

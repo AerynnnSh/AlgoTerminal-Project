@@ -34,6 +34,7 @@ interface State {
   search: string;
   setSearch: (s: string) => void;
   currency: Currency;
+  multiplier: number;
   format: (usd: Value, compact?: boolean) => string;
   refresh: number;
 }
@@ -203,6 +204,7 @@ export function Terminal({ children }: { children: React.ReactNode }) {
         search,
         setSearch,
         currency,
+        multiplier: currency === "IDR" && rate ? rate : 1,
         format,
         refresh,
       }}

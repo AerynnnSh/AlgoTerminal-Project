@@ -24,7 +24,7 @@ import { useTerminal } from "./Terminal";
 import { Change, Favorite, Icon, Status, Waiting } from "./MarketUI";
 
 function Trending() {
-  const { format, refresh } = useTerminal();
+  const { format, refresh, market } = useTerminal();
   const trend = useFeed<NonNullable<ReturnType<typeof trends>>>(
     "/api/market?feed=trending",
     refresh,
@@ -47,7 +47,7 @@ function Trending() {
         </h2>
         {trend.data && (
           <>
-            <Status feed={trend} compact />
+            <Status feed={trend} label="CoinGecko trends" />
             <div className="rail-buttons">
               <button
                 className="icon"
@@ -69,29 +69,38 @@ function Trending() {
       </div>
       {trend.data ? (
         <div className="rail" ref={rail}>
-          {trend.data.map((a) => (
-            <Link
-              className="trend"
-              key={a.id}
-              href={"/coin/" + a.id}
-              prefetch={false}
-            >
-              <div className="identity">
-                <Icon asset={a} />
-                <span>
-                  <b>{a.name}</b>
-                  <small>{a.symbol}</small>
-                </span>
-                <em>#{a.position}</em>
-              </div>
-              <div className="quote">
-                <b className="number">{format(a.price)}</b>
-                <span title="24h change">
-                  <Change value={a.day} />
-                </span>
-              </div>
-            </Link>
-          ))}
+          {trend.data.map((a) => {
+            const match = market.data?.find(
+              (row) => row.id === a.id && row.price != null,
+            );
+            const quote = match ?? a;
+            return (
+              <Link
+                className="trend"
+                key={a.id}
+                href={"/coin/" + a.id}
+                prefetch={false}
+              >
+                <div className="identity">
+                  <Icon asset={a} />
+                  <span>
+                    <b>{a.name}</b>
+                    <small>{a.symbol}</small>
+                  </span>
+                  <em>#{a.position}</em>
+                </div>
+                <div className="quote">
+                  <b className="number">{format(quote.price)}</b>
+                  <span title="24h change">
+                    <Change value={quote.day} />
+                  </span>
+                </div>
+                {!match && (
+                  <small className="quote-source">From trending snapshot</small>
+                )}
+              </Link>
+            );
+          })}
         </div>
       ) : (
         <Waiting feed={trend} label="Trending assets" />
@@ -280,7 +289,13 @@ function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
       </table>
       <div className="pagination">
         <span>
-          {start + 1}–{start + items.length} of {filtered.length} assets
+          {filtered.length === 1 ? (
+            "1 asset"
+          ) : (
+            <>
+              {start + 1}–{start + items.length} of {filtered.length} assets
+            </>
+          )}
         </span>
         {pages > 1 && (
           <nav aria-label="Pages">
@@ -321,7 +336,7 @@ export function Market({ saved = false }: { saved?: boolean }) {
     ? favorites.ids.filter((id) => !top.some((a) => a.id === id))
     : [];
   const more = useFeed<Asset[]>(
-    outside.length && !market.busy
+    outside.length && (market.data || !market.busy)
       ? "/api/market?ids=" + outside.slice(0, 100).join(",")
       : null,
     refresh,
@@ -335,9 +350,20 @@ export function Market({ saved = false }: { saved?: boolean }) {
   const absent = outside.filter((id) => !more.data?.some((a) => a.id === id));
   return (
     <>
-      <h1 className="sr-only">
-        {saved ? "Favorite assets" : "Crypto markets"}
-      </h1>
+      {saved ? (
+        <div className="saved-title">
+          <h1>Favorites</h1>
+          <p>
+            {favorites.user
+              ? "Synced with your account"
+              : "Saved in this browser"}{" "}
+            · {favorites.ids.length}{" "}
+            {favorites.ids.length === 1 ? "asset" : "assets"}
+          </p>
+        </div>
+      ) : (
+        <h1 className="sr-only">Crypto markets</h1>
+      )}
       {!saved && !search && <Trending />}
       <section id="assets" className="panel">
         <div className="table-bar">
@@ -359,7 +385,7 @@ export function Market({ saved = false }: { saved?: boolean }) {
               Favorites <span>{favorites.ids.length}</span>
             </Link>
           </nav>
-          {market.data && <Status feed={market} />}
+          {market.data && <Status feed={market} label="Market quotes" />}
         </div>
         {saved && favorites.failed ? (
           <div className="waiting">
@@ -374,7 +400,7 @@ export function Market({ saved = false }: { saved?: boolean }) {
         ) : (
           <AssetTable rows={rows} saved={saved} key={search} />
         )}
-        {outside.length > 0 && !market.busy && (
+        {outside.length > 0 && (market.data || !market.busy) && (
           <div className="notice">
             Outside the top 100 <Status feed={more} />
             {!more.busy &&
@@ -387,6 +413,7 @@ export function Market({ saved = false }: { saved?: boolean }) {
           </div>
         )}
       </section>
+      {saved && !search && <Trending />}
     </>
   );
 }

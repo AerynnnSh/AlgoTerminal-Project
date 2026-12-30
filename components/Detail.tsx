@@ -2,7 +2,8 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ArrowLeft, ExternalLink } from "lucide-react";
-import { missing, type Asset, type Value } from "@/lib/markets";
+import { compactNumber, missing, type Asset, type Value } from "@/lib/markets";
+import { useEffect } from "react";
 import type { detail } from "@/lib/normalize";
 import { useFeed } from "@/lib/useFeed";
 import { useTerminal } from "./Terminal";
@@ -25,13 +26,13 @@ function Similar({ info }: { info: Info }) {
   return (
     <section className="panel block-panel similar">
       <h2>Similar assets</h2>
-      {info.categories.length > 0 && peers.busy && !peers.data ? (
+      {info.categories.length > 0 && peers.busy && !rows?.length ? (
         <div className="waiting">Finding shared categories…</div>
       ) : (
         <>
           <p>
             {peers.data
-              ? "Shared category · " + peers.data.category
+              ? "CoinGecko category · " + peers.data.category
               : "Category comparison unavailable. Showing other top assets by market cap."}
           </p>
           {info.categories.length > 0 && peers.error && <Status feed={peers} />}
@@ -51,9 +52,9 @@ function Similar({ info }: { info: Info }) {
                 </Link>
               ))}
               {!peers.data ? (
-                <Status feed={market} />
+                <Status feed={market} label="Market quotes" />
               ) : (
-                !peers.error && <Status feed={peers} />
+                !peers.error && <Status feed={peers} label="Category quotes" />
               )}
             </>
           ) : (
@@ -68,22 +69,18 @@ function Similar({ info }: { info: Info }) {
 function Stats({ a }: { a: Info }) {
   const { format } = useTerminal();
   const units = (n: Value) =>
-    n == null
-      ? missing
-      : n.toLocaleString("en-US", { maximumFractionDigits: 2 }) +
-        " " +
-        a.symbol;
+    n == null ? missing : compactNumber(n) + " " + a.symbol;
   return (
     <section className="panel block-panel">
       <h2>Market statistics</h2>
       <dl className="facts stats">
         <div>
           <dt>Market cap</dt>
-          <dd>{format(a.cap)}</dd>
+          <dd>{format(a.cap, true)}</dd>
         </div>
         <div>
           <dt>24h volume</dt>
-          <dd>{format(a.volume)}</dd>
+          <dd>{format(a.volume, true)}</dd>
         </div>
         <div>
           <dt>24h high</dt>
@@ -136,11 +133,17 @@ export function Detail({ id }: { id: string }) {
   const { format, refresh, setSearch, favorites, market } = useTerminal();
   const feed = useFeed<Info>("/api/coin/" + id, refresh);
   const summary = market.data?.find((row) => row.id === id);
-  const a: Info | null =
-    feed.data ??
-    (summary
-      ? { ...summary, categories: [], description: "", links: [] }
-      : null);
+  // Use the table snapshot for all quote fields together, never mix its
+  // timestamp with the metadata or use a failed snapshot over a fresh detail.
+  const useMarket =
+    summary?.price != null && (!feed.data || !market.error || !!feed.error);
+  const a: Info | null = useMarket
+    ? { categories: [], description: "", links: [], ...feed.data, ...summary }
+    : feed.data;
+  const quote = useMarket ? market : feed;
+  useEffect(() => {
+    if (a?.name) document.title = a.name + " (" + a.symbol + ") · AlgoTerminal";
+  }, [a?.name, a?.symbol]);
   return (
     <>
       <nav className="crumbs" aria-label="Markets">
@@ -170,7 +173,10 @@ export function Detail({ id }: { id: string }) {
                 </span>
               </div>
             </div>
-            <Status feed={feed.data ? feed : market} />
+            <Status
+              feed={quote}
+              label={useMarket ? "Market quotes" : "Detail quotes"}
+            />
           </div>
           {!feed.data && (
             <div className="notice">
@@ -191,9 +197,11 @@ export function Detail({ id }: { id: string }) {
             ) : (
               <section className="panel block-panel">
                 <h2>Scenario simulator</h2>Entry price unavailable.
-                <button className="text-action" onClick={feed.retry}>
-                  Retry
-                </button>
+                {!feed.retryAt && (
+                  <button className="text-action" onClick={feed.retry}>
+                    Retry
+                  </button>
+                )}
               </section>
             )}
             <Stats a={a} />
@@ -201,6 +209,7 @@ export function Detail({ id }: { id: string }) {
             {feed.data && (
               <section className="panel block-panel about">
                 <h2>About {a.name}</h2>
+                {useMarket && <Status feed={feed} label="Metadata" />}
                 <p>{a.description || "No description available."}</p>
                 {a.categories.length > 0 && (
                   <details>

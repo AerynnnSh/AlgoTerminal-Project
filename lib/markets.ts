@@ -68,22 +68,36 @@ export function convert(usd: Value, currency: Currency, rate: Value): Value {
 }
 
 export const missing = "—";
+export function compactNumber(value: number, precision = 2) {
+  const units = ["", "K", "M", "B", "T", "Q"];
+  let n = value,
+    i = 0;
+  while (
+    Math.abs(Number(n.toFixed(precision))) >= 1000 &&
+    i < units.length - 1
+  ) {
+    n /= 1000;
+    i++;
+  }
+  return (
+    n.toLocaleString("en-US", { maximumFractionDigits: precision }) + units[i]
+  );
+}
+
 export function money(value: Value, currency: Currency, compact = false) {
   if (value == null || !Number.isFinite(value)) return missing;
   const absolute = Math.abs(value);
   if (absolute > 0 && absolute < 0.000001) {
     return (currency === "IDR" ? "Rp " : "$") + value.toExponential(3);
   }
-  const short = compact && absolute >= 1000;
+  if (compact && absolute >= 1000)
+    return (currency === "IDR" ? "Rp " : "$") + compactNumber(value);
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
-    notation: short ? "compact" : "standard",
-    minimumFractionDigits:
-      short || (currency === "IDR" && absolute >= 100) ? 0 : 2,
-    maximumFractionDigits: short
-      ? 2
-      : absolute > 0 && absolute < 1
+    minimumFractionDigits: currency === "IDR" && absolute >= 100 ? 0 : 2,
+    maximumFractionDigits:
+      absolute > 0 && absolute < 1
         ? Math.max(4, 3 - Math.floor(Math.log10(absolute)))
         : currency === "IDR" && absolute >= 100
           ? 0
@@ -95,15 +109,32 @@ export function money(value: Value, currency: Currency, compact = false) {
 
 export function percent(value: Value, signed = true) {
   if (value == null || !Number.isFinite(value)) return missing;
+  if (Number(value.toFixed(2)) === 0) return "0.00%";
   return (signed && value > 0 ? "+" : "") + value.toFixed(2) + "%";
 }
 
-export function scenario(usd: number, price: Value, target: number) {
-  if (!price || price <= 0 || usd <= 0 || target < 0) return null;
-  const amount = usd / price;
+export function scenario(investment: number, price: Value, target: number) {
+  if (!price || price <= 0 || investment <= 0 || target < 0) return null;
+  const amount = investment / price;
   const value = amount * target;
-  const profit = value - usd;
-  const change = (profit / usd) * 100;
+  const profit = value - investment;
+  const change = (profit / investment) * 100;
   if (![amount, value, profit, change].every(Number.isFinite)) return null;
   return { amount, value, profit, change };
+}
+
+export function targetStep(price: number) {
+  return 10 ** (Math.floor(Math.log10(price)) - 2);
+}
+export function snapTarget(value: number, step: number) {
+  return Number((Math.max(0, Math.round(value / step)) * step).toPrecision(12));
+}
+export function inputNumber(value: number, currency: Currency) {
+  const digits =
+    value > 0 && value < 1
+      ? Math.min(20, 4 - Math.floor(Math.log10(value)))
+      : currency === "IDR" && value >= 100
+        ? 0
+        : 2;
+  return value.toLocaleString("en-US", { maximumFractionDigits: digits });
 }

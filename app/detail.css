@@ -145,7 +145,12 @@ details {
   accent-color: var(--accent);
   min-height: 42px;
 }
-.simulator input[type="number"] {
+.chart-caption {
+  font-size: 12px;
+  margin-block: 4px;
+  color: var(--muted);
+}
+.simulator input[type="text"] {
   background: var(--paper);
   border-radius: 9px;
   padding: 0 12px;

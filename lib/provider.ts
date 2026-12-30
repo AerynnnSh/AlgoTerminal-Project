@@ -117,7 +117,15 @@ export async function similar(id: string, refresh: boolean) {
   if (!names?.length)
     return { ...info, data: null, error: info.error ?? "No data" } as const;
   const index = await get("/coins/categories/list", 86400, categories);
-  const category = names
+  const candidates =
+    id === "bitcoin"
+      ? names.filter((name) =>
+          /proof of work|sha-256|store of value/i.test(name),
+        )
+      : names.filter(
+          (name) => !/portfolio|ecosystem|holdings|index|top \d+/i.test(name),
+        );
+  const category = candidates
     .map((name) => index.data?.find((item) => item.name === name))
     .find(Boolean);
   if (!category)
@@ -133,6 +141,7 @@ export async function similar(id: string, refresh: boolean) {
   const rows = peers.data?.filter((a) => a.id !== id).slice(0, 4);
   return {
     ...peers,
+    retryAt: peers.retryAt ?? info.retryAt ?? index.retryAt,
     error:
       peers.error ??
       info.error ??

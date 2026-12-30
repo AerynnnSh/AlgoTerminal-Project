@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { freshness } from "@/lib/freshness";
 import Image from "next/image";
 import { Star } from "lucide-react";
 import type { Resource } from "@/lib/useFeed";
@@ -25,7 +26,7 @@ export function Icon({
     />
   ) : (
     <span className="coin monogram" aria-hidden>
-      {asset.symbol.slice(0, 2)}
+      {asset.symbol.slice(0, 3)}
     </span>
   );
 }
@@ -50,8 +51,11 @@ export function Favorite({ id, name }: { id: string; name: string }) {
   );
 }
 export function Change({ value }: { value: Value }) {
+  const rounded = value == null ? 0 : Number(value.toFixed(2));
   return (
-    <span className={"number " + (!value ? "" : value > 0 ? "gain" : "loss")}>
+    <span
+      className={"number " + (!rounded ? "" : rounded > 0 ? "gain" : "loss")}
+    >
       {percent(value)}
     </span>
   );
@@ -67,28 +71,35 @@ export function timeLabel(t: number) {
 export function Status({
   feed,
   source = "CoinGecko",
-  compact = false,
+  label,
 }: {
   feed: Resource<unknown>;
   source?: string;
-  compact?: boolean;
+  label?: string;
 }) {
-  const stale = !!feed.error || (feed.busy && feed.data != null);
-  if (compact && !stale) return null;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!feed.expiresAt) return;
+    const timer = setTimeout(
+      () => setNow(Date.now()),
+      Math.max(0, feed.expiresAt - Date.now() + 1),
+    );
+    return () => clearTimeout(timer);
+  }, [feed.expiresAt]);
+  const state = freshness(feed, feed.busy, now);
   return (
     <div className="status" role="status">
-      {feed.data != null && (
-        <span className={stale ? "cached" : "live"}>
-          {stale ? "Cached" : "Live"}
-        </span>
+      {state && (!label || state === "Cached") && (
+        <span className={state === "Cached" ? "cached" : "live"}>{state}</span>
       )}
-      {source}
+      {label ?? source}
       {feed.updatedAt && (
         <time
           dateTime={new Date(feed.updatedAt).toISOString()}
           title={new Date(feed.updatedAt).toLocaleString()}
         >
-          Updated {timeLabel(feed.updatedAt)}
+          {label ? "" : "Updated "}
+          {timeLabel(feed.updatedAt)}
         </time>
       )}
       {feed.busy
@@ -97,13 +108,15 @@ export function Status({
             <>
               <span className="warning">
                 {feed.error}
-                {feed.retryAt && feed.error === "Rate limited"
-                  ? " until " + timeLabel(feed.retryAt)
+                {feed.retryAt
+                  ? " · Auto-retry at " + timeLabel(feed.retryAt)
                   : ""}
               </span>
-              <button className="text-action" onClick={feed.retry}>
-                Retry
-              </button>
+              {!feed.retryAt && (
+                <button className="text-action" onClick={feed.retry}>
+                  Retry
+                </button>
+              )}
             </>
           )}
     </div>
