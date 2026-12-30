@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { useFeed, type Resource } from "@/lib/useFeed";
 import { useFavorites } from "@/lib/useFavorites";
-import { configured } from "@/lib/supabase";
 import {
   money,
   convert,
@@ -176,6 +175,7 @@ export function Terminal({ children }: { children: React.ReactNode }) {
   });
   const { resolvedTheme, setTheme } = useTheme();
   const favorites = useFavorites();
+  const { configured } = favorites;
   const market = useFeed<Asset[]>("/api/market", refresh);
   const rates = useFeed<NonNullable<ReturnType<typeof fx>>>(
     "/api/market?feed=fx",
