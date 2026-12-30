@@ -1,93 +1,72 @@
-# 📈 AlgoTerminal | Built with ❤️ by AerynnnSh :3
+# AlgoTerminal
 
-> A real-time crypto market analytics dashboard built with Next.js 16, TypeScript, and Recharts.
+[Public demo](https://algoterminal.vercel.app) · [Repository](https://github.com/AerynnnSh/AlgoTerminal-Project)
 
-![Project Banner](img/banner.png) 
+Astra is the Phase 1 interface for comparing crypto markets, saving favorites and exploring individual assets. This branch describes the local update. The public deployment may be on an earlier revision.
 
-## 🔗 Live Demo
-🚀 **[View Live Demo](https://algoterminal.vercel.app)**
+## Screenshots
 
-## ✨ Key Features
+Local guest-mode captures with real market snapshots. Prices reflect the capture time.
 
-### 📊 Advanced Technical Charting
-- **Two chart modes:** Gradient **area** chart and custom **candlestick** rendering (built on Recharts range bars).
-- **Timeframes:** 1D, 7D, 1M, 3M, 1Y, and MAX, fetched through an internal proxy with per-range caching.
-- **Indicators:** SMA 20, SMA 50, EMA 50, and Bollinger Bands (20, 2) overlaid on the price chart.
-- **Sub-panels:** Volume bars (colored by candle direction), RSI-14, and MACD 12/26/9.
-- **Signal summary:** Trend, momentum, and volatility readouts derived from the active series.
-- **Deep links:** `?cur=idr&tf=90&view=candle&ind=sma20,bb,rsi,macd` reproduces the exact chart state.
+![Light theme with market statistics, trending assets and sortable prices](docs/markets.png)
 
-### ⚡ Live Data Pipeline
-- **Server-Sent Events:** The browser never calls CoinGecko directly. A server route polls with cache and retry, then pushes snapshots over SSE (`/api/stream`).
-- **Shared snapshot:** All tabs share one poller per currency, so extra tabs do not multiply upstream requests.
-- **Rate-limit hardening:** Memory cache with per-endpoint TTL, request coalescing, stale-while-error fallback, and a global cooldown after a `429`. Set `COINGECKO_API_KEY` in `.env.local` to lift the public limit.
-- **Global Market Snapshot:** Total market cap, 24h volume, BTC/ETH dominance, and top gainers/losers.
+![Dark theme with Bitcoin price history, SMA and EMA overlays and the USD simulator](docs/bitcoin.png)
 
-### 🛠 Tools & Utilities
-- **Scenario Simulator:** A built-in Profit Calculator to simulate investment returns based on future price targets.
-- **Real-Time Search:** Instant filtering of assets by Name or Symbol without API refetching.
-- **Watchlist System:** Save favorite coins locally (LocalStorage persistence) and sync them to Supabase when signed in.
-- **Multi-Currency Display:** USD, IDR, EUR, GBP, and JPY across the table, detail page, and calculator.
+## Run locally
 
-### ⚡ Performance & UX
-- **Server-Side Rendering (SSR):** Optimized initial load with Next.js App Router.
-- **Loading Skeletons:** Zero layout shifts during data fetching.
-- **Responsive Design:** Fully optimized for Desktop, Tablet, and Mobile.
-- **Dark/Light Mode:** Theme-aware UI components.
-- **Sanitized Content:** Coin descriptions are filtered through a tag allow-list before rendering.
+Use Node.js 22.14 or newer and npm. The market terminal works without an environment file.
 
-## 🏗 Tech Stack
+```sh
+git clone https://github.com/AerynnnSh/AlgoTerminal-Project.git
+cd AlgoTerminal-Project
+npm install
+npm run dev
+```
 
-- **Framework:** Next.js 16 (App Router)
-- **Language:** TypeScript
-- **Styling:** Tailwind CSS v4
-- **Visualization:** Recharts
-- **State:** Zustand (with persist)
-- **Auth & Storage:** Supabase
-- **Data Source:** CoinGecko Public API
-- **Icons:** Lucide React
-- **Date Handling:** date-fns
+Open [localhost:3000](http://localhost:3000). If you already have the Phase 1 working copy, start with `npm install` in the project root.
 
-## 🚀 Getting Started
+| Command | Purpose |
+| --- | --- |
+| `npm run lint` | ESLint with Next.js and TypeScript rules |
+| `npm run typecheck` | Check TypeScript without emitting files |
+| `npm test` | Run focused Node tests without external network access |
+| `npm run build` | Create a production build |
+| `npm start` | Serve the production build |
 
-1. **Clone the repository**
-   ```bash
-   git clone [https://github.com/username/algoterminal.git](https://github.com/username/algoterminal.git)
+The app uses Next.js 16.1.4 with the App Router, React 19.2.3, TypeScript 5, Tailwind CSS 4, Recharts 3.7, next-themes 0.4, Supabase JS 2.93 and Supabase SSR 0.8. See [package.json](package.json) for version ranges and [package-lock.json](package-lock.json) for the resolved versions.
 
-2. **Install dependencies**
-   ```bash
-   npm install
-   # or
-   yarn install
+## Phase 1
 
-3. **Run the development server**
-   ```bash
-   npm run dev
+- **All assets** shows up to 100 assets by market cap, 20 per page. Search the loaded list by name or ticker. Press `/` to focus search and Escape to clear it. Sort rank, price, 1h, 24h, 7d or market cap in either direction. The desktop table includes 7-day price traces. Small screens use a compact list with a sort menu.
+- **Trending** links to the first ten assets in CoinGecko's trending results. Their rank reflects trending order, independent of market-cap rank.
+- **Favorites** persist in the browser for guests. With GitHub sign-in configured, the app merges guest IDs into the account and reads the signed-in list from Supabase. It also requests quotes for up to 100 saved assets outside the market list.
+- **Asset details** include price, daily movement, market statistics, supply, historical extremes, categories, plain-text descriptions and HTTPS links when available. Similar assets use a shared CoinGecko category. A labeled list of other top assets is the fallback.
+- **Price history** offers 1, 7, 30, 90 and 365 days, an area view, and OHLC candles when available. SMA 14 and EMA 50 use closing samples from the selected view. The periods count samples, which may have different durations by range. No overlay is drawn before enough observations exist.
+- **Scenario simulator** uses the current USD quote, a USD investment and a hypothetical target. It shows coin amount, position value and gain or loss before fees and taxes. It stays in USD when the market display changes to IDR.
+- Light and dark themes and the display currency persist locally.
 
-4. **Open your browser** Navigate to http://localhost:3000
+## Market data and freshness
 
-### Environment variables
+The browser requests market JSON through Next.js routes. [CoinGecko](https://www.coingecko.com/en/api) supplies the USD market data and token icons. [ExchangeRate-API](https://www.exchangerate-api.com/) supplies the USD to IDR rate. The same conversion applies to current and historical prices, so IDR charts use the current rate throughout. Percentage changes come from the USD series. If the FX request fails, IDR is disabled and prices display in USD.
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project URL (auth + watchlist sync) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Supabase anon key |
-| `COINGECKO_API_KEY` | no | Demo API key; raises the public rate limit |
+| Route or resource | Source | Freshness window |
+| --- | --- | --- |
+| `/api/market` and `?feed=global` | CoinGecko markets and global stats | 2 minutes |
+| `/api/market?feed=trending` | CoinGecko trending search | 15 minutes |
+| `/api/market?feed=fx` | ExchangeRate-API open USD feed | 15 minutes between checks |
+| `/api/coin/[id]` and `/api/coin/[id]/chart` | CoinGecko detail, market chart and OHLC | 5 minutes |
+| `/api/coin/[id]?similar` | CoinGecko category markets | 15 minutes, category index 24 hours |
 
-## 🧠 Algo Logic Highlight
-All technical indicators live in `lib/indicators.ts` and share one contract: same-length arrays where `null` marks "not enough data yet", so the chart never draws fake lines. The EMA seed uses the SMA of the first period (standard practice) instead of starting from the first tick:
+**Live** means a successful snapshot within its refresh window. The displayed update time is the last successful fetch in the browser's local time zone. The terminal polls snapshots. It does not stream exchange ticks. The FX date reflects the provider's rate timestamp.
 
-  ```ts
-  export function ema(values: number[], period: number): Series {
-    const k = 2 / (period + 1);
-    let prev = values.slice(0, period).reduce((a, b) => a + b, 0) / period;
-    out[period - 1] = prev;
+The server coalesces concurrent requests in a bounded, per-process memory cache. A restart or a cold server instance starts empty. The client retains data during refresh. A failed refresh keeps the prior snapshot marked **Cached** with its original time, except FX conversion is disabled on failure. A cold miss shows an error and Retry. Rate limits include a cooldown, and repeated refreshes can exhaust the public quota. A dash means a field was unavailable.
 
-    for (let i = period; i < values.length; i++) {
-      prev = values[i] * k + prev * (1 - k);
-      out[i] = prev;
-    }
-    return out;
-  }
-  ```
+Seven- and 30-day price charts reuse the last samples of the 90-day hourly series. Seven-day candles use the last week of the 30-day OHLC series. Both views keep upstream timestamps and prices. The app never constructs candles from a price line. It uses no Binance WebSocket, static FX rates or paid market keys.
 
+## Optional GitHub sign-in
+
+Follow [Supabase setup](docs/supabase.md) for the table, row-level security, GitHub provider and redirect URLs. Without both public settings, sign-in is disabled and favorites stay local.
+
+## Roadmap
+
+Phase 2 is a portfolio view with server-side, read-only Bitget integration. Later ideas include Alerts, Funding and OI, Heatmap, News, Calendar, Whale Alerts and IBIT Tracker. These are future features. Phase 1 has no exchange account access or credential storage.
