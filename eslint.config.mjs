@@ -13,6 +13,15 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  {
+    rules: {
+      // Aturan React Compiler ini terlalu agresif untuk pola yang sah:
+      // guard hydration (setMounted) dan sinkronisasi EventSource.
+      "react-hooks/set-state-in-effect": "off",
+      // Ikon luar (CoinGecko/Supabase) dinamis, next/image butuh konfigurasi remotePatterns.
+      "@next/next/no-img-element": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;

@@ -27,7 +27,7 @@ export default function BackButton() {
       {/* Tombol Back */}
       <button
         onClick={handleBack}
-        className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-8 transition-colors group cursor-pointer"
+        className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors group cursor-pointer"
       >
         <ArrowLeft
           size={20}

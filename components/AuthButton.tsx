@@ -27,6 +27,9 @@ export default function AuthButton() {
     });
 
     return () => subscription.unsubscribe();
+    // createClient() mengembalikan instance browser client yang stabil,
+    // jadi listener auth cukup dipasang sekali saat mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleLogin = async () => {

@@ -1,6 +1,5 @@
 "use client";
 
-import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
 export default function Footer() {
@@ -23,10 +22,10 @@ export default function Footer() {
         <div className="flex items-center gap-6">
           <span className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            /// STATUS: ONLINE
+            {"/// STATUS: ONLINE"}
           </span>
           <span className="hidden md:inline-block opacity-50">
-            /// LATENCY: 12ms
+            {"/// LATENCY: 12ms"}
           </span>
         </div>
       </div>
