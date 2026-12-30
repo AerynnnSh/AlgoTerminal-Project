@@ -13,6 +13,16 @@ export interface Asset {
   day: Value;
   week: Value;
   cap: Value;
+  volume: Value;
+  high: Value;
+  low: Value;
+  ath: Value;
+  atl: Value;
+  athChange: Value;
+  atlChange: Value;
+  circulating: Value;
+  supply: Value;
+  max: Value;
   spark: number[];
 }
 export interface Point {

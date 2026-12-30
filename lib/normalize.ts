@@ -59,6 +59,16 @@ function asset(v: unknown): Asset | null {
     ...base,
     price: positive(a.current_price),
     cap: num(a.market_cap),
+    volume: num(a.total_volume),
+    high: num(a.high_24h),
+    low: num(a.low_24h),
+    ath: num(a.ath),
+    atl: num(a.atl),
+    athChange: num(a.ath_change_percentage),
+    atlChange: num(a.atl_change_percentage),
+    circulating: num(a.circulating_supply),
+    supply: num(a.total_supply),
+    max: num(a.max_supply),
     hour: num(a.price_change_percentage_1h_in_currency),
     day:
       num(a.price_change_percentage_24h_in_currency) ??

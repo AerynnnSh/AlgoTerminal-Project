@@ -1,45 +1,35 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { ThemeProvider } from "next-themes";
+import { Terminal } from "@/components/Terminal";
 import "./globals.css";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import { ThemeProvider } from "@/components/ThemeProvider"; // Pastikan file ini dibuat
+import "./detail.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
+const sans = Geist({ variable: "--sans", subsets: ["latin"] });
+const mono = Geist_Mono({ variable: "--mono", subsets: ["latin"] });
 export const metadata: Metadata = {
-  title: "AlgoTerminal - Market Intelligence",
-  description: "Real-time crypto analytics dashboard.",
+  title: {
+    default: "AlgoTerminal · Crypto markets",
+    template: "%s · AlgoTerminal",
+  },
+  description:
+    "Compare crypto markets, track favorites and explore price history in USD and IDR.",
 };
-
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground min-h-screen flex flex-col`}
-      >
-        {/* Provider Tema (Default Dark Mode) */}
+      <body className={sans.variable + " " + mono.variable + " antialiased"}>
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
-          enableSystem
+          defaultTheme="light"
+          enableSystem={false}
           disableTransitionOnChange
         >
-          <Navbar />
-          {children}
-          <Footer />
+          <Terminal>{children}</Terminal>
         </ThemeProvider>
       </body>
     </html>

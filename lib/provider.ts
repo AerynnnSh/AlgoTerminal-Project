@@ -12,7 +12,11 @@ import {
   validId,
 } from "./normalize";
 
-const cache = new FeedCache();
+// Separate route bundles in the same Node process can share one cache.
+const runtime = globalThis as typeof globalThis & {
+  algoMarketCache?: FeedCache;
+};
+const cache = (runtime.algoMarketCache ??= new FeedCache());
 const base = "https://api.coingecko.com/api/v3";
 const fxUrl = "https://open.er-api.com/v6/latest/USD";
 
@@ -84,17 +88,27 @@ export function chart(
   if (!ranges.some((d) => d === days) || (mode !== "area" && mode !== "candle"))
     return;
   const candle = mode === "candle";
+  // 7/30/90 day price responses have hourly samples. The 7 and 30 day
+  // OHLC endpoints both return four-hour candles. Never derive OHLC from prices.
+  const window = days === 7 || days === 30 ? (candle ? 30 : 90) : days;
   return get(
     "/coins/" +
       id +
       "/" +
       (candle ? "ohlc" : "market_chart") +
       "?vs_currency=usd&days=" +
-      days,
+      window,
     300,
     (raw) => series(raw, candle),
     refresh,
-  );
+  ).then((feed) => {
+    if (!feed.data || days === window) return feed;
+    const cutoff = feed.data.at(-1)!.time - days * 86_400_000;
+    const data = feed.data.filter((point) => point.time > cutoff);
+    if (data.length < 2)
+      return { ...feed, data: null, error: "No data" as const };
+    return { ...feed, data };
+  });
 }
 
 export async function similar(id: string, refresh: boolean) {
@@ -119,7 +133,11 @@ export async function similar(id: string, refresh: boolean) {
   const rows = peers.data?.filter((a) => a.id !== id).slice(0, 4);
   return {
     ...peers,
-    error: peers.error ?? info.error ?? index.error,
+    error:
+      peers.error ??
+      info.error ??
+      index.error ??
+      (rows?.length ? null : ("No data" as const)),
     data: rows?.length ? { category: category.name, rows } : null,
   };
 }
