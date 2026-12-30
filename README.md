@@ -10,7 +10,9 @@ Local guest-mode captures with real market snapshots. Prices reflect the capture
 
 ![Light theme with market statistics, trending assets and sortable prices](docs/markets.png)
 
-![Dark theme with Bitcoin price history, SMA and EMA overlays and the USD simulator](docs/bitcoin.png)
+![Dark theme with Bitcoin price history, SMA and EMA overlays and the IDR simulator](docs/bitcoin.png)
+
+Review captures show [Home at 320px](docs/home-320.png), [Favorites at 390px](docs/favorites-390.png), [Bitcoin at 768px](docs/bitcoin-768.png) and [a retained chart during a simulated HTTP 429](docs/chart-cooldown.png).
 
 ## Run locally
 
@@ -33,7 +35,7 @@ Open [localhost:3000](http://localhost:3000). If you already have the Phase 1 wo
 | `npm run build` | Create a production build |
 | `npm start` | Serve the production build |
 
-The app uses Next.js 16.1.4 with the App Router, React 19.2.3, TypeScript 5, Tailwind CSS 4, Recharts 3.7, next-themes 0.4, Supabase JS 2.93 and Supabase SSR 0.8. See [package.json](package.json) for version ranges and [package-lock.json](package-lock.json) for the resolved versions.
+The app uses Next.js 16.5.3 with the App Router, React 19.2.3, TypeScript 5, Tailwind CSS 4, Recharts 3.7, next-themes 0.4, Supabase JS 2.93 and Supabase SSR 0.8. See [package.json](package.json) for version ranges and [package-lock.json](package-lock.json) for the resolved versions.
 
 ## Phase 1
 
@@ -42,7 +44,7 @@ The app uses Next.js 16.1.4 with the App Router, React 19.2.3, TypeScript 5, Tai
 - **Favorites** persist in the browser for guests. With GitHub sign-in configured, the app merges guest IDs into the account and reads the signed-in list from Supabase. It also requests quotes for up to 100 saved assets outside the market list.
 - **Asset details** include price, daily movement, market statistics, supply, historical extremes, categories, plain-text descriptions and HTTPS links when available. Similar assets use a shared CoinGecko category. A labeled list of other top assets is the fallback.
 - **Price history** offers 1, 7, 30, 90 and 365 days, an area view, and OHLC candles when available. SMA 14 and EMA 50 use closing samples from the selected view. The periods count samples, which may have different durations by range. No overlay is drawn before enough observations exist.
-- **Scenario simulator** uses the current USD quote, a USD investment and a hypothetical target. It shows coin amount, position value and gain or loss before fees and taxes. It stays in USD when the market display changes to IDR.
+- **Scenario simulator** uses the asset's displayed entry quote. Switching between USD and IDR converts the investment, target price, position value and profit or loss together. The calculation excludes fees and taxes.
 - Light and dark themes and the display currency persist locally.
 
 ## Market data and freshness
@@ -57,9 +59,11 @@ The browser requests market JSON through Next.js routes. [CoinGecko](https://www
 | `/api/coin/[id]` and `/api/coin/[id]/chart` | CoinGecko detail, market chart and OHLC | 5 minutes |
 | `/api/coin/[id]?similar` | CoinGecko category markets | 15 minutes, category index 24 hours |
 
-**Live** means a successful snapshot within its refresh window. The displayed update time is the last successful fetch in the browser's local time zone. The terminal polls snapshots. It does not stream exchange ticks. The FX date reflects the provider's rate timestamp.
+**Live** means a successful snapshot inside its freshness window. Times show the last successful fetch in the browser's time zone. Global statistics, trending ranks, market quotes, metadata and history have separate refresh windows. The refresh button requests every visible feed. Trending cards use market quotes where available and identify prices taken from the trending feed. The detail header and simulator share the same quote. The chart labels its last sample separately from the fetch time.
 
-The server coalesces concurrent requests in a bounded, per-process memory cache. A restart or a cold server instance starts empty. The client retains data during refresh. A failed refresh keeps the prior snapshot marked **Cached** with its original time, except FX conversion is disabled on failure. A cold miss shows an error and Retry. Rate limits include a cooldown, and repeated refreshes can exhaust the public quota. A dash means a field was unavailable.
+**Cached** marks retained data while updating, after expiry or after failure. Switching chart ranges or modes keeps the last successful plot and identifies the requested view until the new series arrives. Rate-limited feeds automatically retry after the cooldown. Amounts use international grouping and compact units up to Q (quadrillion).
+
+The server coalesces concurrent requests in a bounded, per-process memory cache. A restart or a cold server instance starts empty. On a cold miss, the screen shows an error with either a retry time or a manual retry action. A dash means a field was unavailable.
 
 Seven- and 30-day price charts reuse the last samples of the 90-day hourly series. Seven-day candles use the last week of the 30-day OHLC series. Both views keep upstream timestamps and prices. The app never constructs candles from a price line. It uses no Binance WebSocket, static FX rates or paid market keys.
 
