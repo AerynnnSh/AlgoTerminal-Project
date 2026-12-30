@@ -34,14 +34,17 @@ Open [localhost:3000](http://localhost:3000). If you already have the Phase 1 wo
 | `npm test` | Run focused Node tests without external network access |
 | `npm run build` | Create a production build |
 | `npm start` | Serve the production build |
+| `npm run db:generate` | Generate Drizzle migrations from schema changes |
+| `npm run db:migrate` | Apply pending migrations to the configured database |
+| `npm audit` | Check the dependency tree for known vulnerabilities |
 
-The app uses Next.js 16.5.3 with the App Router, React 19.2.3, TypeScript 5, Tailwind CSS 4, Recharts 3.7, next-themes 0.4, Supabase JS 2.93 and Supabase SSR 0.8. See [package.json](package.json) for version ranges and [package-lock.json](package-lock.json) for the resolved versions.
+The app uses Next.js 16.5.3 with the App Router, React 19.2.3, TypeScript 5, Tailwind CSS 4, Recharts 3.7 and next-themes 0.4. Optional accounts use Auth.js (next-auth v5 beta) with GitHub, Neon Postgres, Drizzle ORM and Drizzle Kit. See [package.json](package.json) and [the lockfile](package-lock.json) for versions.
 
 ## Phase 1
 
 - **All assets** shows up to 100 assets by market cap, 20 per page. Search the loaded list by name or ticker. Press `/` to focus search and Escape to clear it. Sort rank, price, 1h, 24h, 7d or market cap in either direction. The desktop table includes 7-day price traces. Small screens use a compact list with a sort menu.
 - **Trending** links to the first ten assets in CoinGecko's trending results. Their rank reflects trending order, independent of market-cap rank.
-- **Favorites** persist in the browser for guests. With GitHub sign-in configured, the app merges guest IDs into the account and reads the signed-in list from Supabase. It also requests quotes for up to 100 saved assets outside the market list.
+- **Favorites** persist in localStorage for guests and in Neon for signed-in users. The app requests quotes for up to 100 saved assets outside the market list.
 - **Asset details** include price, daily movement, market statistics, supply, historical extremes, categories, plain-text descriptions and HTTPS links when available. Similar assets use a shared CoinGecko category. A labeled list of other top assets is the fallback.
 - **Price history** offers 1, 7, 30, 90 and 365 days, an area view, and OHLC candles when available. SMA 14 and EMA 50 use closing samples from the selected view. The periods count samples, which may have different durations by range. No overlay is drawn before enough observations exist.
 - **Scenario simulator** uses the asset's displayed entry quote. Switching between USD and IDR converts the investment, target price, position value and profit or loss together. The calculation excludes fees and taxes.
@@ -69,8 +72,12 @@ Seven- and 30-day price charts reuse the last samples of the 90-day hourly serie
 
 ## Optional GitHub sign-in
 
-Follow [Supabase setup](docs/supabase.md) for the table, row-level security, GitHub provider and redirect URLs. Without both public settings, sign-in is disabled and favorites stay local.
+Follow the [Neon, GitHub and Vercel setup guide](docs/accounts.md) to provision a database, apply the committed migrations and register OAuth Apps. The four required server settings are listed in [`.env.example`](.env.example). If any are missing, sign-in stays disabled and the market terminal runs in guest mode.
+
+Auth.js links a GitHub identity to an internal user ID and stores sessions in Postgres. The server uses the session to read and change only that user's favorites. On sign-in, missing guest favorites merge into the account without duplicates. The browser clears the guest copy after confirmation. Failed account changes retain the previous list. Signing out returns to guest mode and leaves the account list intact.
+
+**Limitations.** Guest favorites belong to one browser profile and depend on local storage. The initial migration creates an empty schema and does not import earlier remote accounts or lists. Offline tests use PGlite. Real sign-in requires a configured GitHub OAuth App and a migrated Neon database.
 
 ## Roadmap
 
-Phase 2 is a portfolio view with server-side, read-only Bitget integration. Later ideas include Alerts, Funding and OI, Heatmap, News, Calendar, Whale Alerts and IBIT Tracker. These are future features. Phase 1 has no exchange account access or credential storage.
+Phase 2 plans a portfolio view with server-side, read-only Bitget integration. Future holdings, exchange connections, sync history and alerts can reference the existing `users.id`. Phase 1 has no exchange access or exchange credential storage. Later ideas include Funding and OI, Heatmap, News, Calendar, Whale Alerts and IBIT Tracker.
