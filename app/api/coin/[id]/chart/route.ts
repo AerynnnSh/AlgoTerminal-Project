@@ -13,7 +13,6 @@ export async function GET(
       id,
       Number(q.get("days")),
       q.get("mode") ?? "area",
-      q.has("refresh"),
     ),
   );
 }

@@ -1,4 +1,5 @@
-import { accountServices } from "@/lib/server/auth";
+import { sameOriginJson } from "@/lib/server/origin";
+import { accountTag, accountServices } from "@/lib/server/auth";
 import { listFavorites, mutateFavorites } from "@/db/favorites";
 
 const reply = (data: unknown, status = 200) =>
@@ -15,7 +16,12 @@ export async function GET() {
       return reply({ configured: !!services, signedIn: false });
     try {
       const ids = await listFavorites(services.db, userId);
-      return reply({ configured: true, signedIn: true, ids });
+      return reply({
+        configured: true,
+        signedIn: true,
+        accountKey: accountTag(userId),
+        ids,
+      });
     } catch {
       return reply(
         { configured: true, signedIn: true, error: "Favorites unavailable" },
@@ -28,14 +34,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  // Next can normalize the loopback hostname in request.url.
-  const host = request.headers.get("host");
-  if (
-    !host ||
-    request.headers.get("origin") !==
-      `${new URL(request.url).protocol}//${host}` ||
-    request.headers.get("content-type")?.split(";")[0] !== "application/json"
-  ) {
+  if (!sameOriginJson(request)) {
     return reply({ error: "Expected same-origin JSON" }, 403);
   }
   try {

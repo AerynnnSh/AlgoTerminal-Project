@@ -4,6 +4,7 @@ import { ThemeProvider } from "next-themes";
 import { Terminal } from "@/components/Terminal";
 import "./globals.css";
 import "./detail.css";
+import "./tracker.css";
 
 const sans = Geist({ variable: "--sans", subsets: ["latin"] });
 const mono = Geist_Mono({ variable: "--mono", subsets: ["latin"] });

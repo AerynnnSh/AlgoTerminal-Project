@@ -8,5 +8,5 @@ export async function GET(
   const { id } = await params;
   if (!validId(id)) return reply();
   const q = new URL(request.url).searchParams;
-  return reply(await (q.has("similar") ? similar : coin)(id, q.has("refresh")));
+  return reply(await (q.has("similar") ? similar : coin)(id));
 }

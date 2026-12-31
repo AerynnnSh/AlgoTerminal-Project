@@ -104,7 +104,7 @@ test("indicator warm-up uses samples, independent of interval", () => {
       label,
     );
 });
-test("retry respects provider cooldown even on forced refresh", async () => {
+test("repeated reads respect provider cooldown", async () => {
   const cache = new FeedCache();
   let calls = 0;
   const read = () =>
@@ -119,7 +119,6 @@ test("retry respects provider cooldown even on forced refresh", async () => {
         });
       },
       (v) => v,
-      true,
     );
   const start = Date.now();
   const first = await read();

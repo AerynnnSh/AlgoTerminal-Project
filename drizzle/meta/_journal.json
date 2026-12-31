@@ -8,6 +8,13 @@
       "when": 1798631621576,
       "tag": "0000_auth_and_favorites",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798692592718,
+      "tag": "0001_manual_portfolio_and_alerts",
+      "breakpoints": true
     }
   ]
 }

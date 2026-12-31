@@ -15,6 +15,7 @@ import {
   AudioLines,
 } from "lucide-react";
 import { useFeed, type Resource } from "@/lib/useFeed";
+import { useTracker } from "@/lib/useTracker";
 import { useFavorites } from "@/lib/useFavorites";
 import {
   money,
@@ -29,6 +30,7 @@ import { Status, Change, Waiting } from "./MarketUI";
 
 interface State {
   market: Resource<Asset[]>;
+  tracker: ReturnType<typeof useTracker>;
   favorites: ReturnType<typeof useFavorites>;
   search: string;
   setSearch: (s: string) => void;
@@ -73,7 +75,13 @@ function SearchInput() {
       <input
         ref={field}
         placeholder={
-          path === "/favorites" ? "Search favorites" : "Search assets"
+          path === "/portfolio"
+            ? "Search holdings"
+            : path === "/alerts"
+              ? "Search alerts"
+              : path === "/favorites"
+                ? "Search favorites"
+                : "Search assets"
         }
         aria-label="Search by name or symbol"
         value={search}
@@ -177,6 +185,10 @@ export function Terminal({ children }: { children: React.ReactNode }) {
   const favorites = useFavorites();
   const { configured } = favorites;
   const market = useFeed<Asset[]>("/api/market", refresh);
+  const tracker = useTracker(
+    favorites.ready ? favorites.accountKey : undefined,
+    market,
+  );
   const rates = useFeed<NonNullable<ReturnType<typeof fx>>>(
     "/api/market?feed=fx",
     refresh,
@@ -201,6 +213,7 @@ export function Terminal({ children }: { children: React.ReactNode }) {
       value={{
         market,
         favorites,
+        tracker,
         search,
         setSearch,
         currency,
@@ -291,6 +304,14 @@ export function Terminal({ children }: { children: React.ReactNode }) {
                   Retry
                 </button>
               )}
+            </div>
+          )}
+          {tracker.message && (
+            <div role="alert" className="notice">
+              {tracker.message}
+              <button className="text-action" onClick={tracker.retry}>
+                Reload list
+              </button>
             </div>
           )}
           {rates.error && (

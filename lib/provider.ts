@@ -1,4 +1,5 @@
 import "server-only";
+import { redisCommand } from "./server/redis";
 import { FeedCache, type Feed } from "./cache";
 import { ranges } from "./markets";
 import {
@@ -16,7 +17,7 @@ import {
 const runtime = globalThis as typeof globalThis & {
   algoMarketCache?: FeedCache;
 };
-const cache = (runtime.algoMarketCache ??= new FeedCache());
+const cache = (runtime.algoMarketCache ??= new FeedCache(redisCommand()));
 const base = "https://api.coingecko.com/api/v3";
 const fxUrl = "https://open.er-api.com/v6/latest/USD";
 
@@ -24,7 +25,6 @@ function get<T>(
   path: string,
   seconds: number,
   parse: (raw: unknown) => T | null,
-  refresh = false,
 ) {
   return cache.read(
     path,
@@ -36,20 +36,20 @@ function get<T>(
         headers: { accept: "application/json" },
       }),
     parse,
-    refresh,
+    path === fxUrl ? "fx" : "gecko",
   );
 }
 const marketPath =
   "/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=true&price_change_percentage=1h,24h,7d";
 
-export function dashboard(feed: string, refresh: boolean, ids: string | null) {
+export function dashboard(feed: string, ids: string | null) {
   switch (feed) {
     case "global":
-      return get("/global", 120, globalMarket, refresh);
+      return get("/global", 120, globalMarket);
     case "trending":
-      return get("/search/trending", 900, trends, refresh);
+      return get("/search/trending", 900, trends);
     case "fx":
-      return get(fxUrl, 900, fx, refresh);
+      return get(fxUrl, 900, fx);
     case "market": {
       if (
         ids !== null &&
@@ -57,15 +57,15 @@ export function dashboard(feed: string, refresh: boolean, ids: string | null) {
       )
         return;
       return get(
-        marketPath + (ids ? "&ids=" + ids : ""),
+        marketPath +
+          (ids ? "&ids=" + [...new Set(ids.split(","))].sort().join(",") : ""),
         120,
         markets,
-        refresh,
       );
     }
   }
 }
-export function coin(id: string, refresh: boolean) {
+export function coin(id: string) {
   return get(
     "/coins/" +
       id +
@@ -75,16 +75,10 @@ export function coin(id: string, refresh: boolean) {
       const data = detail(raw);
       return data?.id === id ? data : null;
     },
-    refresh,
   );
 }
 
-export function chart(
-  id: string,
-  days: number,
-  mode: string,
-  refresh: boolean,
-) {
+export function chart(id: string, days: number, mode: string) {
   if (!ranges.some((d) => d === days) || (mode !== "area" && mode !== "candle"))
     return;
   const candle = mode === "candle";
@@ -100,7 +94,6 @@ export function chart(
       window,
     300,
     (raw) => series(raw, candle),
-    refresh,
   ).then((feed) => {
     if (!feed.data || days === window) return feed;
     const cutoff = feed.data.at(-1)!.time - days * 86_400_000;
@@ -111,8 +104,8 @@ export function chart(
   });
 }
 
-export async function similar(id: string, refresh: boolean) {
-  const info = await coin(id, false);
+export async function similar(id: string) {
+  const info = await coin(id);
   const names = info.data?.categories;
   if (!names?.length)
     return { ...info, data: null, error: info.error ?? "No data" } as const;
@@ -136,7 +129,6 @@ export async function similar(id: string, refresh: boolean) {
       "&order=market_cap_desc&per_page=10&page=1&sparkline=false",
     900,
     markets,
-    refresh,
   );
   const rows = peers.data?.filter((a) => a.id !== id).slice(0, 4);
   return {

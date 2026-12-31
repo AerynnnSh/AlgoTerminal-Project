@@ -25,6 +25,7 @@ export function useFeed<T>(
     Snapshot<T> & { url: string | null; busy: boolean }
   >({ ...empty, url });
   const [attempt, setAttempt] = useState(0);
+  const next = useRef({ key: "", at: 0 });
   const last = useRef({ refresh, attempt });
   useEffect(() => {
     const force =
@@ -45,7 +46,7 @@ export function useFeed<T>(
           signal: controller.signal,
           cache: "no-store",
         });
-        const payload = await r.json().catch(()=>null);
+        const payload = await r.json().catch(() => null);
         if (r.status === 429) {
           result = {
             data: null,
@@ -80,9 +81,16 @@ export function useFeed<T>(
         : result.error
           ? 60000
           : Math.max(1000, result.expiresAt - Date.now());
+      next.current = { key, at: Date.now() + delay };
       timer = setTimeout(() => load(key, false), delay);
     }
-    void load(url, force);
+    const delay = next.current.at - Date.now();
+    if (force && next.current.key === url && delay > 0)
+      timer = setTimeout(() => load(url, false), delay);
+    else {
+      next.current = { key: url, at: 0 };
+      void load(url, force);
+    }
     return () => {
       controller.abort();
       clearTimeout(timer);
