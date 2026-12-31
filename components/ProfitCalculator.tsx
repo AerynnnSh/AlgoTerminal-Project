@@ -1,132 +1,157 @@
 "use client";
+import { useState } from "react";
+import {
+  money,
+  scenario,
+  targetStep,
+  snapTarget,
+  inputNumber,
+  compactNumber,
+  type Currency,
+} from "@/lib/markets";
+import { Change } from "./MarketUI";
+import { useTerminal } from "./Terminal";
 
-import { useState, useEffect } from "react";
-import { Calculator, DollarSign, ArrowRight } from "lucide-react";
-
-interface ProfitCalculatorProps {
-  currentPrice: number;
-  symbol: string;
+function Amount({
+  value,
+  currency,
+  label,
+  onChange,
+}: {
+  value: number;
+  currency: Currency;
+  label: string;
+  onChange: (n: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <label>
+      {label} ({currency})
+      <input
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        value={
+          draft ?? (Number.isFinite(value) ? inputNumber(value, currency) : "")
+        }
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => {
+          const raw = e.target.value.replaceAll(",", "");
+          if (!/^\d*\.?\d*$/.test(raw)) return;
+          setDraft(raw);
+          onChange(
+            raw === "" || !Number.isFinite(Number(raw)) ? NaN : Number(raw),
+          );
+        }}
+        onBlur={() => setDraft(null)}
+      />
+    </label>
+  );
 }
 
 export default function ProfitCalculator({
-  currentPrice,
+  price,
   symbol,
-}: ProfitCalculatorProps) {
-  // State Input
-  const [investment, setInvestment] = useState<string>("100"); // Default invest $100
-  const [buyPrice, setBuyPrice] = useState<string>(currentPrice.toString());
-  const [sellPrice, setSellPrice] = useState<string>(
-    (currentPrice * 1.1).toString(),
-  ); // Default target +10%
-
-  // State Output
-  const [profit, setProfit] = useState<number>(0);
-  const [percentage, setPercentage] = useState<number>(0);
-
-  // Logic Hitung
-  useEffect(() => {
-    const investVal = parseFloat(investment) || 0;
-    const buyVal = parseFloat(buyPrice) || 0;
-    const sellVal = parseFloat(sellPrice) || 0;
-
-    if (buyVal === 0) return;
-
-    const amountOfCoins = investVal / buyVal;
-    const futureValue = amountOfCoins * sellVal;
-    const profitValue = futureValue - investVal;
-    const percentValue = ((sellVal - buyVal) / buyVal) * 100;
-
-    setProfit(profitValue);
-    setPercentage(percentValue);
-  }, [investment, buyPrice, sellPrice]);
-
+}: {
+  price: number;
+  symbol: string;
+}) {
+  const { currency, multiplier } = useTerminal();
+  // Preserve the position's USD equivalent when changing display currency.
+  const [investment, setInvestment] = useState(1000);
+  const [targetUsd, setTarget] = useState<number | null>(null);
+  const entry = price * multiplier;
+  const step = targetStep(entry);
+  const target = Number(
+    (
+      (targetUsd ?? snapTarget(price * 1.1, targetStep(price))) * multiplier
+    ).toPrecision(14),
+  );
+  const result = scenario(investment * multiplier, entry, target);
+  const max = Math.ceil(Math.max(entry * 3, target || 0) / step) * step;
+  const slide = (n: number) =>
+    setTarget(snapTarget(Math.min(max, n), step) / multiplier);
   return (
-    <div className="p-6 rounded-xl border border-border bg-card shadow-sm h-full">
-      <div className="flex items-center gap-2 mb-6 text-primary">
-        <Calculator size={20} />
-        <h3 className="font-mono font-bold tracking-wider uppercase">
-          /// SCENARIO_SIMULATOR
-        </h3>
+    <section className="panel block-panel simulator">
+      <h2>Scenario simulator</h2>
+      <p>
+        Entry at {money(entry, currency)} per {symbol}
+      </p>
+      <Amount
+        key={"investment" + currency}
+        label="Investment"
+        currency={currency}
+        value={investment * multiplier}
+        onChange={(n) => setInvestment(n / multiplier)}
+      />
+      <Amount
+        key={"target" + currency}
+        label="Target price"
+        currency={currency}
+        value={target}
+        onChange={(n) => setTarget(n / multiplier)}
+      />
+      <input
+        type="range"
+        aria-label="Target price slider"
+        aria-valuetext={money(target, currency)}
+        min={0}
+        max={max}
+        step={snapTarget(target, step) === target ? step : "any"}
+        value={target || 0}
+        onKeyDown={(e) => {
+          const direction = (
+            {
+              ArrowLeft: -1,
+              ArrowDown: -1,
+              ArrowRight: 1,
+              ArrowUp: 1,
+            } as Record<string, number>
+          )[e.key];
+          if (direction) {
+            e.preventDefault();
+            slide((target || 0) + direction * step);
+          }
+        }}
+        onChange={(e) => slide(e.target.valueAsNumber)}
+      />
+      <div aria-live="polite">
+        {result ? (
+          <dl className="facts">
+            <div>
+              <dt>{symbol} amount</dt>
+              <dd>
+                {result.amount >= 1000
+                  ? compactNumber(result.amount)
+                  : result.amount.toLocaleString("en-US", {
+                      maximumSignificantDigits: 8,
+                    })}
+              </dd>
+            </div>
+            <div>
+              <dt>Position value</dt>
+              <dd>{money(result.value, currency, result.value >= 1e6)}</dd>
+            </div>
+            <div>
+              <dt>Profit / loss</dt>
+              <dd className={result.profit >= 0 ? "gain" : "loss"}>
+                {result.profit > 0 ? "+" : ""}
+                {money(
+                  result.profit,
+                  currency,
+                  Math.abs(result.profit) >= 1e6,
+                )}{" "}
+                <Change value={result.change} />
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <p>Enter a positive investment and a nonnegative target price.</p>
+        )}
       </div>
-
-      <div className="space-y-4 font-mono text-sm">
-        {/* Input: Investment */}
-        <div>
-          <label className="block text-muted-foreground text-xs uppercase mb-1">
-            Investment (USD)
-          </label>
-          <div className="relative">
-            <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
-            <input
-              type="number"
-              value={investment}
-              onChange={(e) => setInvestment(e.target.value)}
-              className="w-full bg-background border border-border rounded p-2 pl-9 focus:outline-none focus:border-primary transition-colors"
-            />
-          </div>
-        </div>
-
-        {/* Grid: Buy & Sell Price */}
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-muted-foreground text-xs uppercase mb-1">
-              Buy Price ($)
-            </label>
-            <input
-              type="number"
-              value={buyPrice}
-              onChange={(e) => setBuyPrice(e.target.value)}
-              className="w-full bg-background border border-border rounded p-2 focus:outline-none focus:border-primary transition-colors"
-            />
-          </div>
-          <div>
-            <label className="block text-muted-foreground text-xs uppercase mb-1">
-              Sell Price ($)
-            </label>
-            <input
-              type="number"
-              value={sellPrice}
-              onChange={(e) => setSellPrice(e.target.value)}
-              className="w-full bg-background border border-border rounded p-2 focus:outline-none focus:border-primary transition-colors"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Result Box */}
-      <div className="mt-6 p-4 rounded bg-muted/30 border border-border border-dashed">
-        <div className="flex justify-between items-center mb-2">
-          <span className="text-xs text-muted-foreground uppercase font-mono">
-            Est. Profit/Loss
-          </span>
-          <span
-            className={`text-xs font-bold px-2 py-1 rounded ${
-              percentage >= 0
-                ? "text-emerald-500 bg-emerald-500/10"
-                : "text-rose-500 bg-rose-500/10"
-            }`}
-          >
-            {percentage.toFixed(2)}%
-          </span>
-        </div>
-
-        <div
-          className={`text-2xl font-bold font-mono tracking-tight ${profit >= 0 ? "text-emerald-500" : "text-rose-500"}`}
-        >
-          {profit >= 0 ? "+" : ""}$
-          {profit.toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}
-        </div>
-
-        <div className="mt-2 text-xs text-muted-foreground flex items-center gap-1">
-          <span>Target:</span>
-          <span className="text-foreground font-bold">
-            ${parseFloat(sellPrice || "0").toLocaleString()}
-          </span>
-        </div>
-      </div>
-    </div>
+      <small>
+        Hypothetical result before fees and taxes. Not financial advice.
+      </small>
+    </section>
   );
 }

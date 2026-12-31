@@ -1,0 +1,98 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import type { Feed } from "./cache";
+import { retain, requestUrl, type Snapshot } from "./freshness";
+
+export interface Resource<T> extends Snapshot<T> {
+  busy: boolean;
+  retry: () => void;
+}
+const empty = {
+  data: null,
+  dataUrl: null,
+  updatedAt: null,
+  expiresAt: 0,
+  error: null,
+  busy: true,
+};
+
+export function useFeed<T>(
+  url: string | null,
+  refresh = 0,
+  keepPrevious = false,
+): Resource<T> {
+  const [state, setState] = useState<
+    Snapshot<T> & { url: string | null; busy: boolean }
+  >({ ...empty, url });
+  const [attempt, setAttempt] = useState(0);
+  const last = useRef({ refresh, attempt });
+  useEffect(() => {
+    const force =
+      last.current.refresh !== refresh || last.current.attempt !== attempt;
+    last.current = { refresh, attempt };
+    if (!url) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function load(key: string, force: boolean) {
+      setState((old) =>
+        old.url === key || keepPrevious
+          ? { ...old, url: key, busy: true, error: null, retryAt: undefined }
+          : { ...empty, url: key },
+      );
+      let result: Feed<T>;
+      try {
+        const r = await fetch(requestUrl(key, force), {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        const payload = await r.json().catch(()=>null);
+        if (r.status === 429) {
+          result = {
+            data: null,
+            updatedAt: null,
+            expiresAt: 0,
+            ...payload,
+            error: "Rate limited",
+            retryAt:
+              payload?.retryAt ??
+              Date.now() + 1000 * (Number(r.headers.get("retry-after")) || 60),
+          };
+        } else {
+          if (!payload || !("data" in payload)) throw new Error();
+          result = payload;
+        }
+      } catch {
+        result = {
+          data: null,
+          error: "Offline",
+          updatedAt: null,
+          expiresAt: 0,
+        };
+      }
+      if (controller.signal.aborted) return;
+      setState((old) => ({
+        ...retain(old, result, key, keepPrevious),
+        url: key,
+        busy: false,
+      }));
+      const delay = result.retryAt
+        ? Math.max(1000, result.retryAt - Date.now() + 500)
+        : result.error
+          ? 60000
+          : Math.max(1000, result.expiresAt - Date.now());
+      timer = setTimeout(() => load(key, false), delay);
+    }
+    void load(url, force);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [url, refresh, attempt, keepPrevious]);
+  const visible =
+    state.url === url
+      ? state
+      : keepPrevious
+        ? { ...state, error: null, busy: true }
+        : empty;
+  return { ...visible, retry: () => setAttempt((n) => n + 1) };
+}

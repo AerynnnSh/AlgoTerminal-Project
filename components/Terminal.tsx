@@ -1,0 +1,325 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import {
+  Github,
+  Moon,
+  RefreshCw,
+  Search,
+  Sun,
+  X,
+  ChartNoAxesCombined,
+  AudioLines,
+} from "lucide-react";
+import { useFeed, type Resource } from "@/lib/useFeed";
+import { useFavorites } from "@/lib/useFavorites";
+import {
+  money,
+  convert,
+  percent,
+  type Asset,
+  type Value,
+  type Currency,
+} from "@/lib/markets";
+import type { globalMarket, fx } from "@/lib/normalize";
+import { Status, Change, Waiting } from "./MarketUI";
+
+interface State {
+  market: Resource<Asset[]>;
+  favorites: ReturnType<typeof useFavorites>;
+  search: string;
+  setSearch: (s: string) => void;
+  currency: Currency;
+  multiplier: number;
+  format: (usd: Value, compact?: boolean) => string;
+  refresh: number;
+}
+const Context = createContext<State | null>(null);
+export function useTerminal() {
+  const value = useContext(Context);
+  if (!value) throw new Error("Missing terminal provider");
+  return value;
+}
+
+function SearchInput() {
+  const { search, setSearch } = useTerminal();
+  const field = useRef<HTMLInputElement>(null);
+  const path = usePathname();
+  const router = useRouter();
+  useEffect(() => {
+    function focus(e: KeyboardEvent) {
+      if (e.key === "/" && !(e.target instanceof HTMLInputElement)) {
+        e.preventDefault();
+        field.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", focus);
+    return () => document.removeEventListener("keydown", focus);
+  }, []);
+  return (
+    <form
+      role="search"
+      className="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (path.startsWith("/coin/")) router.push("/");
+        else document.getElementById("assets")?.scrollIntoView();
+      }}
+    >
+      <Search size={18} />
+      <input
+        ref={field}
+        placeholder={
+          path === "/favorites" ? "Search favorites" : "Search assets"
+        }
+        aria-label="Search by name or symbol"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setSearch("");
+        }}
+      />
+      {search ? (
+        <button
+          type="button"
+          aria-label="Clear search"
+          className="icon"
+          onClick={() => {
+            setSearch("");
+            field.current?.focus();
+          }}
+        >
+          <X size={16} />
+        </button>
+      ) : (
+        <kbd>/</kbd>
+      )}
+    </form>
+  );
+}
+
+function Overview() {
+  const { format, refresh } = useTerminal();
+  const feed = useFeed<NonNullable<ReturnType<typeof globalMarket>>>(
+    "/api/market?feed=global",
+    refresh,
+  );
+  const stats = feed.data;
+  return (
+    <div className="overview">
+      <div className="wrap stat-bar">
+        {stats ? (
+          <>
+            <dl className="metrics">
+              <div>
+                <dt>
+                  <ChartNoAxesCombined /> Total market cap
+                </dt>
+                <dd>
+                  {format(stats.cap, true)} <Change value={stats.change} />
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <AudioLines /> 24h volume
+                </dt>
+                <dd>{format(stats.volume, true)}</dd>
+              </div>
+              {(["btc", "eth"] as const).map((key) => (
+                <div key={key}>
+                  <dt>
+                    {stats[key] != null && (
+                      <span
+                        className="ring"
+                        style={{
+                          background:
+                            "conic-gradient(var(--accent) " +
+                            stats[key] +
+                            "%, var(--track) 0)",
+                        }}
+                      />
+                    )}
+                    {key.toUpperCase()} dominance
+                  </dt>
+                  <dd>{percent(stats[key], false)}</dd>
+                </div>
+              ))}
+            </dl>
+            <Status feed={feed} />
+          </>
+        ) : (
+          <Waiting feed={feed} label="Global market statistics" />
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function Terminal({ children }: { children: React.ReactNode }) {
+  const [refresh, setRefresh] = useState(0);
+  const [search, setSearch] = useState("");
+  const [choice, setChoice] = useState<Currency>(() => {
+    try {
+      if (
+        typeof window !== "undefined" &&
+        localStorage.getItem("astra-unit") === "IDR"
+      )
+        return "IDR";
+    } catch {
+      /* Keep the display usable with storage disabled. */
+    }
+    return "USD";
+  });
+  const { resolvedTheme, setTheme } = useTheme();
+  const favorites = useFavorites();
+  const { configured } = favorites;
+  const market = useFeed<Asset[]>("/api/market", refresh);
+  const rates = useFeed<NonNullable<ReturnType<typeof fx>>>(
+    "/api/market?feed=fx",
+    refresh,
+  );
+  const rate = !rates.error && rates.data ? rates.data.rate : null;
+  const currency = rate ? choice : "USD";
+  const format = (usd: Value, compact = false) =>
+    money(convert(usd, currency, rate), currency, compact);
+  function select(code: Currency) {
+    setChoice(code);
+    try {
+      localStorage.setItem("astra-unit", code);
+    } catch {}
+  }
+  const accountLabel = favorites.user
+    ? "Sign out"
+    : configured
+      ? "Sign in"
+      : "Guest";
+  return (
+    <Context.Provider
+      value={{
+        market,
+        favorites,
+        search,
+        setSearch,
+        currency,
+        multiplier: currency === "IDR" && rate ? rate : 1,
+        format,
+        refresh,
+      }}
+    >
+      <a href="#content" className="skip">
+        Skip to content
+      </a>
+      <header>
+        <div className="wrap topbar">
+          <Link href="/" className="brand" onClick={() => setSearch("")}>
+            <svg
+              width="36"
+              height="36"
+              viewBox="0 0 36 36"
+              fill="currentColor"
+              aria-hidden
+            >
+              <path d="M1 31 15 5h7L8 31zm12 0 6-11h7l-6 11zm9-16 4-7 10 23h-8z" />
+            </svg>
+            AlgoTerminal
+          </Link>
+          <SearchInput />
+          <div className="actions">
+            <button
+              className="icon refresh"
+              title="Refresh market data"
+              aria-label="Refresh market data"
+              disabled={market.busy}
+              onClick={() => setRefresh((n) => n + 1)}
+            >
+              <RefreshCw size={17} />
+            </button>
+            <div
+              className="segments"
+              role="group"
+              aria-label="Display currency"
+            >
+              {(["USD", "IDR"] as const).map((code) => (
+                <button
+                  key={code}
+                  disabled={code === "IDR" && !rate}
+                  aria-pressed={currency === code}
+                  onClick={() => select(code)}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+            <button
+              className="icon theme"
+              aria-label="Toggle light and dark theme"
+              onClick={() =>
+                setTheme(resolvedTheme === "dark" ? "light" : "dark")
+              }
+            >
+              <Sun size={20} />
+              <Moon size={20} />
+            </button>
+            <button
+              className="account"
+              onClick={favorites.account}
+              disabled={!configured || favorites.pending}
+              title={
+                !configured
+                  ? "GitHub sign-in is not configured"
+                  : favorites.user
+                    ? "Sign out of GitHub"
+                    : "Sign in with GitHub"
+              }
+              aria-label={accountLabel + " · GitHub"}
+            >
+              <Github size={18} />
+              <span>{accountLabel}</span>
+            </button>
+          </div>
+        </div>
+        <Overview />
+        <div className="wrap">
+          {favorites.message && (
+            <div className="notice" role="status">
+              {favorites.message}{" "}
+              {favorites.failed && (
+                <button className="text-action" onClick={favorites.retry}>
+                  Retry
+                </button>
+              )}
+            </div>
+          )}
+          {rates.error && (
+            <div className="notice">
+              IDR unavailable. Showing USD.{" "}
+              <Status source="ExchangeRate-API" feed={rates} />
+            </div>
+          )}
+          {currency === "IDR" && rates.data && (
+            <div className="fx">
+              1 USD = {money(rate, "IDR")} ·{" "}
+              <a href="https://www.exchangerate-api.com/">ExchangeRate-API</a> ·{" "}
+              {new Date(rates.data.time).toLocaleDateString("en-GB")}
+            </div>
+          )}
+        </div>
+      </header>
+      <main id="content" className="wrap">
+        {children}
+      </main>
+      <footer className="wrap">
+        <a href="https://www.coingecko.com/en/api">Market data by CoinGecko</a>
+        {!configured && (
+          <span>Guest mode · GitHub sign-in is not configured</span>
+        )}
+        <a href="https://github.com/AerynnnSh/AlgoTerminal-Project">
+          GitHub repository
+        </a>
+      </footer>
+    </Context.Provider>
+  );
+}

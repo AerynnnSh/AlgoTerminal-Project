@@ -1,222 +1,314 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import {
-  ResponsiveContainer,
-  AreaChart,
   Area,
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  Line,
-  Legend,
 } from "recharts";
-import { format } from "date-fns";
+import { ChartCandlestick, ChartSpline } from "lucide-react";
+import { format as date } from "date-fns";
+import { sma, ema, intervalLabel } from "@/lib/indicators";
+import { ranges, type Point } from "@/lib/markets";
+import { useFeed } from "@/lib/useFeed";
+import { Status, Waiting } from "./MarketUI";
+import { useTerminal } from "./Terminal";
 
-interface CoinChartProps {
-  history: {
-    prices: [number, number][]; // [timestamp, price]
-  };
-}
-
-export default function CoinChart({ history }: CoinChartProps) {
-  // State Toggle Indikator
-  const [indicators, setIndicators] = useState({
-    sma: false, // Simple Moving Average (14)
-    ema: false, // Exponential Moving Average (50)
-  });
-
-  // 1. MEMBUAT BASE DATA
-  const rawData = useMemo(() => {
-    return history.prices.map((item) => ({
-      date: item[0],
-      price: item[1],
-    }));
-  }, [history]);
-
-  // 2. ALGORITMA HITUNG INDIKATOR
-  const chartData = useMemo(() => {
-    const smaPeriod = 14;
-    const emaPeriod = 50;
-    const k = 2 / (emaPeriod + 1);
-
-    let previousEma = 0;
-
-    return rawData.map((item, index, array) => {
-      let sma = null;
-      let ema = null;
-
-      // Hitung SMA
-      if (index >= smaPeriod - 1) {
-        const slice = array.slice(index - smaPeriod + 1, index + 1);
-        const sum = slice.reduce((acc, curr) => acc + curr.price, 0);
-        sma = sum / smaPeriod;
-      }
-
-      // Hitung EMA
-      if (index === 0) {
-        previousEma = item.price;
-        ema = item.price;
-      } else {
-        ema = item.price * k + previousEma * (1 - k);
-        previousEma = ema;
-      }
-
-      if (index < emaPeriod) ema = null;
-
-      return { ...item, sma, ema };
-    });
-  }, [rawData]);
-
+type Row = Point & { sma: number | null; ema: number | null };
+function Candle({
+  x = 0,
+  y = 0,
+  width = 0,
+  height = 0,
+  payload,
+}: {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  payload?: Row;
+}) {
+  if (!payload) return null;
+  const { open, close, low, high } = payload;
+  if (open == null || low == null || high == null) return null;
+  const scale = high > low ? height / (high - low) : 0;
+  const color = close >= open ? "var(--gain)" : "var(--loss)";
+  const cx = x + width / 2;
+  const w = Math.max(1, width * 0.75);
   return (
-    <div className="h-full w-full flex flex-col">
-      {/* HEADER CONTROL */}
-      <div className="flex flex-wrap justify-between items-center mb-4 px-2 gap-2">
-        <div className="text-xs font-mono text-muted-foreground flex items-center gap-2">
-          <span>/// TECHNICAL_ANALYSIS</span>
-        </div>
-
-        {/* Buttons Group */}
-        <div className="flex gap-2">
-          <button
-            onClick={() =>
-              setIndicators((prev) => ({ ...prev, sma: !prev.sma }))
-            }
-            className={`text-[10px] md:text-xs font-mono px-3 py-1 rounded border transition-all ${
-              indicators.sma
-                ? "bg-yellow-500/10 text-yellow-500 border-yellow-500 font-bold"
-                : "bg-background text-muted-foreground border-border hover:border-foreground"
-            }`}
+    <g>
+      <line x1={cx} x2={cx} y1={y} y2={y + height} stroke={color} />
+      <rect
+        x={cx - w / 2}
+        width={w}
+        height={Math.max(1, Math.abs(close - open) * scale)}
+        y={y + (high - Math.max(open, close)) * scale}
+        fill={color}
+      />
+    </g>
+  );
+}
+function Plot({
+  points,
+  days,
+  candle,
+  showSma,
+  showEma,
+}: {
+  points: Point[];
+  days: number;
+  candle: boolean;
+  showSma: boolean;
+  showEma: boolean;
+}) {
+  const { format } = useTerminal();
+  const closes = points.map((p) => p.close),
+    s = sma(closes, 14),
+    e = ema(closes, 50);
+  const rows = points.map((p, i) => ({
+    ...p,
+    range: [p.low, p.high],
+    sma: s[i],
+    ema: e[i],
+  }));
+  const tick = days === 1 ? "HH:mm" : days === 365 ? "MMM yy" : "d MMM";
+  return (
+    <>
+      <div className="plot">
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+          minWidth={0}
+          initialDimension={{ width: 320, height: 220 }}
+        >
+          <ComposedChart
+            data={rows}
+            margin={{ left: 4, right: 4, top: 14, bottom: 0 }}
+            accessibilityLayer
           >
-            SMA (14)
-          </button>
-
-          <button
-            onClick={() =>
-              setIndicators((prev) => ({ ...prev, ema: !prev.ema }))
-            }
-            className={`text-[10px] md:text-xs font-mono px-3 py-1 rounded border transition-all ${
-              indicators.ema
-                ? "bg-purple-500/10 text-purple-500 border-purple-500 font-bold"
-                : "bg-background text-muted-foreground border-border hover:border-foreground"
-            }`}
-          >
-            EMA (50)
-          </button>
-        </div>
-      </div>
-
-      {/* CHART AREA */}
-      <div className="flex-1 min-h-0">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={chartData}>
             <defs>
-              <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+              <linearGradient id="under" x1="0" x2="0" y1="0" y2="1">
+                <stop stopColor="var(--accent)" stopOpacity=".22" />
+                <stop offset="1" stopColor="var(--accent)" stopOpacity=".01" />
               </linearGradient>
             </defs>
-
             <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="var(--border)"
               vertical={false}
-              opacity={0.4}
+              stroke="var(--line)"
+              strokeDasharray="3 4"
             />
-
             <XAxis
-              dataKey="date"
-              tickFormatter={(date) => format(new Date(date), "dd MMM")}
-              axisLine={false}
+              dataKey="time"
+              tickFormatter={(t) => date(t, tick)}
+              minTickGap={days === 7 ? 72 : 36}
+              tickMargin={10}
               tickLine={false}
-              tick={{ fontSize: 10, fill: "gray" }}
-              minTickGap={30}
+              axisLine={false}
+              tick={{ fill: "var(--muted)", fontSize: 11 }}
             />
-
             <YAxis
+              orientation="right"
+              width={88}
+              tickFormatter={(n) => format(n, true)}
               domain={["auto", "auto"]}
-              axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 10, fill: "gray" }}
-              tickFormatter={(number) => `$${number.toLocaleString()}`}
-              width={60}
+              axisLine={false}
+              tick={{ fill: "var(--muted)", fontSize: 10 }}
             />
-
             <Tooltip
-              contentStyle={{
-                backgroundColor: "var(--card)",
-                borderColor: "var(--border)",
-                borderRadius: "8px",
-                fontSize: "12px",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+              isAnimationActive={false}
+              cursor={{
+                stroke: "var(--muted)",
+                strokeDasharray: "3 4",
+                fill: "var(--tint)",
               }}
-              labelFormatter={(date) =>
-                format(new Date(date), "dd MMM yyyy, HH:mm")
-              }
-              // FIX: Gunakan 'any' agar TypeScript tidak error
-              formatter={(value: any, name: any) => {
-                const label =
-                  name === "price" ? "Price" : String(name).toUpperCase();
-                return [
-                  `$${Number(value).toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}`,
-                  label,
-                ];
+              content={({ active, payload }) => {
+                const p = payload?.[0]?.payload as Row | undefined;
+                return active && p ? (
+                  <div className="tip">
+                    {date(p.time, "d MMM yyyy, HH:mm")}
+                    {candle && (
+                      <>
+                        <p>Open {format(p.open ?? null)}</p>
+                        <p>High {format(p.high ?? null)}</p>
+                        <p>Low {format(p.low ?? null)}</p>
+                      </>
+                    )}
+                    <p>
+                      {candle ? "Close" : "Price"} {format(p.close)}
+                    </p>
+                    {showSma && <p>SMA 14 {format(p.sma)}</p>}
+                    {showEma && <p>EMA 50 {format(p.ema)}</p>}
+                  </div>
+                ) : null;
               }}
             />
-
-            {/* --- FIX: PINDAH LEGEND KE KANAN --- */}
-            <Legend
-              verticalAlign="top"
-              align="right" // <--- Ganti align jadi 'right'
-              height={36}
-              iconType="circle"
-            />
-
-            {/* GRAFIK UTAMA */}
-            <Area
-              type="monotone"
-              dataKey="price"
-              stroke="#10b981"
-              strokeWidth={2}
-              fillOpacity={1}
-              fill="url(#colorPrice)"
-              name="Price"
-              activeDot={{ r: 5 }}
-            />
-
-            {/* INDIKATOR SMA & EMA */}
-            {indicators.sma && (
+            {candle ? (
+              <Bar
+                dataKey="range"
+                shape={<Candle />}
+                isAnimationActive={false}
+              />
+            ) : (
+              <Area
+                type="linear"
+                dataKey="close"
+                baseValue="dataMin"
+                fill="url(#under)"
+                fillOpacity={1}
+                stroke="var(--accent)"
+                strokeWidth={2}
+                isAnimationActive={false}
+              />
+            )}
+            {showSma && rows.length > 14 && (
               <Line
-                type="monotone"
+                connectNulls={false}
                 dataKey="sma"
-                stroke="#eab308"
-                strokeWidth={2}
+                stroke="var(--ink)"
+                strokeDasharray="6 3"
                 dot={false}
-                name="SMA (14)"
-                isAnimationActive={true}
-                animationDuration={500}
+                isAnimationActive={false}
               />
             )}
-
-            {indicators.ema && (
+            {showEma && rows.length > 50 && (
               <Line
-                type="monotone"
+                connectNulls={false}
                 dataKey="ema"
-                stroke="#a855f7"
+                stroke="var(--warn)"
                 strokeWidth={2}
                 dot={false}
-                name="EMA (50)"
-                isAnimationActive={true}
-                animationDuration={500}
+                isAnimationActive={false}
               />
             )}
-          </AreaChart>
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
-    </div>
+      {((showEma && rows.length <= 50) || (showSma && rows.length <= 14)) && (
+        <p className="warning">
+          Too few closing prices to draw{" "}
+          {showSma && rows.length <= 14 ? "SMA 14 " : ""}
+          {showEma && rows.length <= 50 ? "EMA 50" : ""} in this range.
+        </p>
+      )}
+    </>
+  );
+}
+export default function CoinChart({ id }: { id: string }) {
+  const { refresh } = useTerminal();
+  const [days, setDays] = useState(7);
+  const [candle, setCandle] = useState(false);
+  const [showSma, setSma] = useState(false),
+    [showEma, setEma] = useState(false);
+  const chart = useFeed<Point[]>(
+    "/api/coin/" +
+      id +
+      "/chart?days=" +
+      days +
+      "&mode=" +
+      (candle ? "candle" : "area"),
+    refresh,
+    true,
+  );
+  const shown = new URLSearchParams(chart.dataUrl?.split("?")[1]);
+  const shownDays = Number(shown.get("days")) || days;
+  const shownCandle = shown.get("mode") === "candle";
+  const previous = shownDays !== days || shownCandle !== candle;
+  const latest = chart.data?.at(-1);
+  return (
+    <section className="panel block-panel chart">
+      <div className="heading">
+        <h2>Price history</h2>
+        <div className="segments">
+          <button
+            aria-label="Area chart"
+            aria-pressed={!candle}
+            onClick={() => setCandle(false)}
+          >
+            <ChartSpline size={19} />
+          </button>
+          <button
+            aria-label="OHLC candles"
+            aria-pressed={candle}
+            onClick={() => setCandle(true)}
+          >
+            <ChartCandlestick size={19} />
+          </button>
+        </div>
+      </div>
+      <div className="chart-controls">
+        <div className="ranges">
+          {ranges.map((d) => (
+            <button
+              key={d}
+              aria-pressed={days === d}
+              onClick={() => setDays(d)}
+            >
+              {d}D
+            </button>
+          ))}
+        </div>
+        <div className="indicators">
+          <label>
+            <input
+              type="checkbox"
+              checked={showSma}
+              onChange={() => setSma(!showSma)}
+            />{" "}
+            SMA 14
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={showEma}
+              onChange={() => setEma(!showEma)}
+            />{" "}
+            EMA 50
+          </label>
+        </div>
+      </div>
+      {chart.data ? (
+        <>
+          <p className={previous ? "warning" : "chart-caption"}>
+            {previous && "Still showing "}
+            {shownDays}D {shownCandle ? "OHLC" : "area"} · ~
+            {intervalLabel(chart.data)} per sample
+            {previous &&
+              " · Requested " + days + "D " + (candle ? "OHLC" : "area")}
+          </p>
+          {(showSma || showEma) && (
+            <p className="chart-caption">
+              Periods count closing samples. Lines start at sample 14 (SMA) or
+              50 (EMA).
+            </p>
+          )}
+          <Plot
+            points={chart.data}
+            days={shownDays}
+            candle={shownCandle}
+            showSma={showSma}
+            showEma={showEma}
+          />
+          {latest && (
+            <p className="chart-caption">
+              Last {shownCandle ? "candle" : "sample"} ·{" "}
+              {date(latest.time, "d MMM yyyy, HH:mm")}
+            </p>
+          )}
+          <Status feed={chart} label="History fetched" />
+        </>
+      ) : (
+        <Waiting
+          feed={chart}
+          label={days + "-day " + (candle ? "OHLC candles" : "price history")}
+        />
+      )}
+    </section>
   );
 }
