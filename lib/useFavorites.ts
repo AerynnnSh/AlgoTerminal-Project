@@ -26,6 +26,8 @@ const storageWarning =
 
 export function useFavorites() {
   const [configured, setConfigured] = useState(false);
+  const [accountKey, setAccountKey] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
   const [user, setUser] = useState(false);
   const [ids, setIds] = useState<string[]>([]);
   const [message, setMessage] = useState("");
@@ -50,6 +52,9 @@ export function useFavorites() {
         if (typeof result.signedIn === "boolean") setUser(result.signedIn);
         if (!response.ok || typeof result.signedIn !== "boolean")
           throw new Error();
+        if (result.signedIn && !result.accountKey) throw Error();
+        setAccountKey(result.signedIn ? result.accountKey : null);
+        setReady(true);
         let raw: string | null = null;
         let guest: string[] = [];
         let warning = "";
@@ -89,6 +94,8 @@ export function useFavorites() {
         setFailed(false);
       } catch {
         if (active) {
+          setReady(false);
+          setIds([]);
           setFailed(true);
           setMessage("Could not sync favorites. Retry to load your list.");
         }
@@ -159,6 +166,8 @@ export function useFavorites() {
 
   return {
     configured,
+    accountKey,
+    ready,
     user,
     ids,
     pending,

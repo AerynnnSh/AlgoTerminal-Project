@@ -40,9 +40,17 @@ Drizzle Kit reads `DATABASE_URL` from the migration process environment. Next.js
 npm run db:migrate
 ```
 
-Check for `users`, `accounts`, `sessions`, `verification_tokens` and `favorites` in the Neon table browser. In a separate terminal with the pooled app settings, run `npm run dev` and open [localhost:3000](http://localhost:3000). Restart the server after changing settings.
+Check for `users`, `accounts`, `sessions`, `verification_tokens`, `favorites`, `holdings` and `price_alerts` in the Neon table browser. In a separate terminal with the pooled app settings, run `npm run dev` and open [localhost:3000](http://localhost:3000). Restart the server after changing settings.
 
 The initial [migration](../drizzle/0000_auth_and_favorites.sql) creates empty tables. It does not import accounts or favorites from an earlier database. For future changes, edit [the Drizzle schema](../db/schema.ts), run `npm run db:generate`, review the SQL and commit it with the generated metadata. [Drizzle Kit migrate](https://orm.drizzle.team/docs/drizzle-kit-migrate) applies pending migrations. Neither startup nor build runs migrations.
+
+### Upgrade a Phase 1 database
+
+The [Phase 2A migration](../drizzle/0001_manual_portfolio_and_alerts.sql) adds only `holdings` and `price_alerts`. It does not change existing identity, session or favorite rows. Each composite primary key starts with `user_id`, indexed for account reads. Deleting the user cascades to both tables. Prices and amounts are positive Postgres numeric values.
+
+1. Verify that the Phase 1 migration is recorded in the Drizzle migration journal on the target database. If the existing schema was created manually and lacks migration history, reconcile it before proceeding. Do not rerun the initial SQL against existing tables.
+2. Test `npm run db:migrate` first on an isolated development branch with synthetic account data. Confirm both tables exist and earlier sign-in and favorites still work. Use that migrated branch for local review.
+3. Before a production release, confirm the intended Neon project, branch and restore point. Have the owner run the reviewed migration once via the trusted runner below. Keep production settings separate from localhost. Never use schema push or a reset as part of this upgrade.
 
 ## 4. Configure production on Vercel
 
@@ -58,6 +66,13 @@ The initial [migration](../drizzle/0000_auth_and_favorites.sql) creates empty ta
 - Sign out. The guest list should be empty after a successful merge. Star the same remaining asset locally and sign back in. Confirm the account still has one copy and Bitcoin stays removed.
 - With a separate browser profile and GitHub account, check that the other user's list remains private.
 
+### Portfolio and price alerts checklist
+
+1. In a fresh guest profile, add a holding, a waiting alert and a condition that the current quote already meets. Reload and check values, counts and the triggered time. Pause the waiting alert.
+2. Sign in. Verify each record appears once, the paused state persists and the guest copy clears. Edit the amount, resume the waiting alert, reload, and verify the changes.
+3. Sign out and verify an empty guest list. Enter a different amount for the same coin and an identical alert. Sign in again and confirm the account amount wins, the alert stays unique and its original trigger time remains intact.
+4. Check a second account in a separate browser profile. Confirm isolation, delete the test records from the first account and reload. Repeat on the public deployment after release.
+
 ## How persistence works
 
 The [Auth.js Drizzle adapter](https://authjs.dev/getting-started/adapters/drizzle) links the GitHub identity to a stable `users.id` and stores sessions in Postgres. The app skips saving provider tokens. Server routes use [Drizzle with Neon HTTP](https://orm.drizzle.team/docs/connect-neon). The favorites endpoint takes the owner exclusively from the server session. Writes require a same-origin JSON request. The composite primary key on `favorites(user_id, coin_id)` prevents duplicates.
@@ -65,3 +80,7 @@ The [Auth.js Drizzle adapter](https://authjs.dev/getting-started/adapters/drizzl
 Guests use the existing `algoterminal-watchlist` browser key. After sign-in, the app submits only missing IDs and clears the unchanged guest copy after confirmation. A failed merge leaves it available for retry. Signed-in changes appear after server confirmation. Signing out ends the session and leaves account favorites in Neon.
 
 `npm test` exercises the SQL migration, adapter, session lifecycle and user isolation with disposable in-memory PostgreSQL via PGlite. These tests run offline. Complete the browser checks with real credentials to verify GitHub redirects and Neon connectivity.
+
+`/api/tracker` reads the account from the Auth.js session for every operation. A per-account tag prevents stale tabs from writing across an account change. Guest data uses `astra-tracker-v1`. Merge inserts skip existing keys, so retries after partial writes are safe. New assets must be in the shared top 100 snapshot. Imported historical guest IDs pass identifier validation even if they have since left the list. They never cause individual quote requests.
+
+The account endpoint rechecks trigger conditions against the server's fresh USD market feed. It records the matching snapshot time once. Only active browser sessions evaluate alerts. Redis cache settings in the [README](../README.md) are optional and independent of account configuration.

@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import {
@@ -10,6 +11,8 @@ import {
   Flame,
   Layers,
   Star,
+  Wallet,
+  Bell,
 } from "lucide-react";
 import {
   missing,
@@ -330,7 +333,7 @@ function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
 }
 
 export function Market({ saved = false }: { saved?: boolean }) {
-  const { market, favorites, refresh, search, setSearch } = useTerminal();
+  const { market, favorites, refresh, search } = useTerminal();
   const top = market.data ?? [];
   const outside = saved
     ? favorites.ids.filter((id) => !top.some((a) => a.id === id))
@@ -367,24 +370,7 @@ export function Market({ saved = false }: { saved?: boolean }) {
       {!saved && !search && <Trending />}
       <section id="assets" className="panel">
         <div className="table-bar">
-          <nav aria-label="Markets" className="tabs">
-            <Link
-              onClick={() => setSearch("")}
-              href="/"
-              aria-current={!saved ? "page" : undefined}
-            >
-              <Layers size={18} />
-              All assets
-            </Link>
-            <Link
-              onClick={() => setSearch("")}
-              href="/favorites"
-              aria-current={saved ? "page" : undefined}
-            >
-              <Star size={18} />
-              Favorites <span>{favorites.ids.length}</span>
-            </Link>
-          </nav>
+          <MarketTabs />
           {market.data && <Status feed={market} label="Market quotes" />}
         </div>
         {saved && favorites.failed ? (
@@ -415,5 +401,32 @@ export function Market({ saved = false }: { saved?: boolean }) {
       </section>
       {saved && !search && <Trending />}
     </>
+  );
+}
+export function MarketTabs() {
+  const path = usePathname();
+  const { setSearch, favorites } = useTerminal();
+  return (
+    <nav aria-label="Markets" className="tabs market-tabs">
+      {(
+        [
+          ["/", "All assets", Layers],
+          ["/favorites", "Favorites", Star],
+          ["/portfolio", "Portfolio", Wallet],
+          ["/alerts", "Alerts", Bell],
+        ] as const
+      ).map(([href, label, Icon]) => (
+        <Link
+          key={href}
+          href={href}
+          onClick={() => setSearch("")}
+          aria-current={path === href ? "page" : undefined}
+        >
+          <Icon size={18} />
+          {label}
+          {href === "/favorites" && <span>{favorites.ids.length}</span>}
+        </Link>
+      ))}
+    </nav>
   );
 }

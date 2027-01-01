@@ -2,11 +2,25 @@
 
 [Live demo](https://algoterminal.vercel.app) · [Repository](https://github.com/AerynnnSh/AlgoTerminal-Project) · Built by AerynnnSh
 
-Astra is the Phase 1 interface for comparing crypto markets, saving favorites and exploring individual assets on desktop, tablet and mobile. The public deployment may be on an earlier revision.
+Astra brings market comparisons, favorites, manual portfolios and price alerts to desktop, tablet and mobile. The public deployment may be on an earlier revision.
+
+## Phase 2A · Portfolio and price alerts
+
+Open **Portfolio** or **Alerts** from the market tabs. Both pages use the same top 100 USD snapshot as All assets. The header search filters the current list. Currency changes convert the display with the same USD/IDR rate as the terminal. Stored amounts and USD prices stay unchanged.
+
+- **Portfolio** supports one manual holding per asset. Choose an asset, enter its amount and average USD purchase price, then edit those quantities or confirm deletion. Cost basis is amount times average price. Value is amount times current price. Unrealized PnL compares the two, and allocation uses the total priced value. Best and worst rank percentage returns when at least two prices are available.
+- **Missing prices** can occur when an asset leaves the top 100 or a quote is unavailable. The position stays visible. Total cost includes it, while value, PnL, return percentages and allocation use only priced positions. A list with no prices shows unavailable values. Retained quotes display Cached and their original update time.
+- **Price alerts** compare USD prices at or above, or at or below, the target. Distance is the absolute price gap divided by the current price. Pause or resume a waiting alert. A fresh snapshot on open or refresh while the terminal is running can trigger it. The first matching snapshot time stays recorded until deletion. Delete and recreate to rearm. Cached, absent and expired quotes cannot trigger an alert. There is no background monitor, push, email or browser notification.
+- Enter positive decimals with up to 15 significant digits and 14 fractional places, without grouping separators. The form accepts a dot or comma as the decimal separator.
+- Guests keep up to 1,000 combined entries in localStorage on this device. Signing in merges them into Neon once confirmed. An existing account holding wins on the same coin. Identical alerts match by coin, direction and numeric USD target, preserving the account status. Failed saves leave the previous list visible. See the [migration and account checklist](docs/accounts.md) before enabling account features.
 
 ## Screenshots
 
-Local guest-mode captures with real market snapshots. Prices reflect the capture time.
+Local guest-mode captures with real market snapshots. Prices reflect the capture time. Holdings and targets were entered for the walkthrough.
+
+![Manual portfolio in USD](docs/portfolio.png)
+
+[Price alerts in IDR on a 390px screen](docs/alerts-390.png)
 
 ![Light theme with market statistics, trending assets and sortable prices](docs/markets.png)
 
@@ -44,7 +58,7 @@ Open [localhost:3000](http://localhost:3000). If you already have the Phase 1 wo
 
 The app uses Next.js 16.5.3 with the App Router, React 19.2.3, TypeScript 5, Tailwind CSS 4 and next-themes 0.4. Charts use Recharts and date-fns. Lucide React provides icons. Optional accounts use Auth.js (next-auth v5 beta) with GitHub, Neon Postgres, Drizzle ORM and Drizzle Kit. See [package.json](package.json) and [the lockfile](package-lock.json) for versions.
 
-## Phase 1
+## Markets and favorites
 
 - **All assets** shows up to 100 assets by market cap, 20 per page. Search the loaded list by name or ticker. Press `/` to focus search and Escape to clear it. Sort rank, price, 1h, 24h, 7d or market cap in either direction. The desktop table includes 7-day price traces. Small screens use a compact list with a sort menu.
 - **Trending** links to the first ten assets in CoinGecko's trending results. Their rank reflects trending order, independent of market-cap rank.
@@ -66,13 +80,19 @@ The browser requests market JSON through Next.js routes. [CoinGecko](https://doc
 | `/api/coin/[id]` and `/api/coin/[id]/chart` | CoinGecko detail, market chart and OHLC | 5 minutes |
 | `/api/coin/[id]?similar` | CoinGecko category markets | 15 minutes, category index 24 hours |
 
-**Live** means a successful snapshot inside its freshness window. Times show the last successful fetch in the browser's time zone. Global statistics, trending ranks, market quotes, metadata and history have separate refresh windows. The refresh button requests every visible feed. Trending cards use market quotes where available and identify prices taken from the trending feed. The detail header and simulator share the same quote. The chart labels its last sample separately from the fetch time.
+**Live** means a successful snapshot inside its freshness window. Times show the last successful fetch in the browser's time zone. Global statistics, trending ranks, market quotes, metadata and history have separate refresh windows. Automatic polling follows each open feed’s expiry. Manual refresh skips fresh feeds and pending cooldowns. Trending cards use market quotes where available and identify prices taken from the trending feed. The detail header and simulator share the same quote. The chart labels its last sample separately from the fetch time.
 
 **Cached** marks retained data while updating, after expiry or after failure. Switching chart ranges or modes keeps the last successful plot and identifies the requested view until the new series arrives. Rate-limited feeds automatically retry after the cooldown. Amounts use international grouping and compact units up to Q (quadrillion).
 
-The server coalesces concurrent requests in a bounded, per-process memory cache. A restart or a cold server instance starts empty. On a cold miss, the screen shows an error with either a retry time or a manual retry action. A dash means a field was unavailable.
+The server coalesces concurrent requests by URL and keeps up to 256 entries per process. CoinGecko 429 responses pause expired and cold requests across its feeds until Retry-After (seconds or HTTP date, default 60 seconds). FX cooldowns are independent. Other upstream failures retry after 10 seconds. The last successful data remains visible with its original timestamp while retained. A restart or cold process starts empty unless shared caching is configured. On a cold miss, the screen shows an error with either a retry time or a manual retry action. A dash means a field was unavailable.
 
 Seven- and 30-day price charts reuse the last samples of the 90-day hourly series. Seven-day candles use the last week of the 30-day OHLC series. Both views keep upstream timestamps and prices. The app never constructs candles from a price line. It uses no Binance WebSocket, static FX rates or paid market keys.
+
+### Optional shared market cache
+
+Create an Upstash Redis database near the deployment region. In its [REST settings](https://upstash.com/docs/redis/features/restapi), obtain the endpoint and standard read/write token. Configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` as **server-only** variables in the intended Vercel environment, then redeploy. Use a separate database for local development. Missing settings or Redis errors fall back to process memory. No market API key is needed.
+
+Only public feed data, retry deadlines and short refresh leases enter Redis. Snapshot retention is 24 hours (48 hours for the category index), separate from the freshness windows above. One instance acquires a 13-second refresh lease per key. Others recheck after 350 ms and retry shortly if the result is still pending. Without Redis, separate processes may each make one upstream request per key. Portfolio and Alerts never request a quote per row. Favorites outside the top 100 use one sorted batch of up to 100 IDs with a two-minute TTL.
 
 ## Optional GitHub sign-in
 
@@ -82,13 +102,13 @@ Auth.js links a GitHub identity to an internal user ID and stores sessions in Po
 
 **Limitations.** Guest favorites belong to one browser profile and depend on local storage. The initial migration creates an empty schema and does not import earlier remote accounts or lists. Offline tests use PGlite. Real sign-in requires a configured GitHub OAuth App and a migrated Neon database.
 
-Local GitHub sign-in and favorite syncing have been tested. Production authentication still needs verification after deployment.
+GitHub sign-in and account favorites were verified in the Phase 1 production deployment. Phase 2A account data requires a separate migration and verification.
 
 ## Roadmap
 
-Phase 1 has no exchange access or exchange credential storage. The following work is planned for future releases.
+Phase 2A has no exchange access or exchange credential storage. The following work is planned for future releases.
 
-- **Phase 2** will focus on Portfolio and Alerts with server-side, read-only Bitget integration.
+- **Phase 2B** plans read-only Bitget integration after a separate security review.
 - **Later phases** will cover Funding and OI, Heatmap, News, Calendar, Whale Alerts and IBIT Tracker, followed by final refinements to the live terminal.
 
 ## License

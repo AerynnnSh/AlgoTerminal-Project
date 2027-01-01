@@ -1,3 +1,5 @@
+import { sql } from "drizzle-orm";
+import { check, numeric, bigint, boolean } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
 import {
   index,
@@ -75,4 +77,46 @@ export const favorites = pgTable(
       .notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.coinId] })],
+);
+const coinColumn = () => varchar("coin_id", { length: 125 }).notNull();
+export const holdings = pgTable(
+  "holdings",
+  {
+    userId: owner(),
+    coinId: coinColumn(),
+    amount: numeric("amount").notNull(),
+    average: numeric("average_usd").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.coinId] }),
+    check("holding_coin", sql`${t.coinId} ~ '^[a-z0-9][a-z0-9_-]{0,124}$'`),
+    check(
+      "positive_amount",
+      sql`${t.amount}>0 AND ${t.amount}<1e15 AND scale(${t.amount})<=14`,
+    ),
+    check(
+      "positive_average",
+      sql`${t.average}>0 AND ${t.average}<1e15 AND scale(${t.average})<=14`,
+    ),
+  ],
+);
+export const priceAlerts = pgTable(
+  "price_alerts",
+  {
+    userId: owner(),
+    coinId: coinColumn(),
+    condition: text("condition").$type<"above" | "below">().notNull(),
+    target: numeric("target_usd").notNull(),
+    enabled: boolean("enabled").default(true).notNull(),
+    triggered: bigint("triggered_at_ms", { mode: "number" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.coinId, t.condition, t.target] }),
+    check("alert_coin", sql`${t.coinId} ~ '^[a-z0-9][a-z0-9_-]{0,124}$'`),
+    check("alert_direction", sql`${t.condition} IN ('above','below')`),
+    check(
+      "positive_target",
+      sql`${t.target}>0 AND ${t.target}<1e15 AND scale(${t.target})<=14`,
+    ),
+  ],
 );

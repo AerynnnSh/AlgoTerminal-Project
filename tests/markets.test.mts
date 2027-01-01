@@ -181,28 +181,29 @@ test("cold upstream errors offer retry without a quote or invented timestamp", a
   assert.equal(invalid.data, null);
 });
 
-test("coalesces requests, honors TTL and preserves timestamp through a 429", async () => {
+test("coalesces requests, honors TTL and preserves timestamp through a 429", async (t) => {
   const cache = new FeedCache();
   let calls = 0;
-  const read = (force = false) =>
+  const read = (seconds = 120) =>
     cache.read(
       "a",
-      120,
+      seconds,
       async () =>
         ++calls === 1
           ? Response.json({ ok: true })
           : new Response(null, { status: 429 }),
       (x) => x,
-      force,
     );
   const [first, second] = await Promise.all([read(), read()]);
   assert.deepEqual(first, second);
   await read();
   assert.equal(calls, 1);
-  const stale = await read(true);
+  const original = Date.now;
+  t.mock.method(Date, "now", () => original() + 121000);
+  const stale = await read();
   assert.equal(stale.updatedAt, first.updatedAt);
   assert.equal(stale.error, "Rate limited");
   assert.deepEqual(stale.data, { ok: true });
-  await read(true);
+  await read();
   assert.equal(calls, 2);
 });
