@@ -147,6 +147,17 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
     (q) => alerts || !book?.holdings.some((h) => h.coinId === q.id),
   );
   const hasMarket = quotes.length > 0;
+  const emptyAlerts = alerts && book && !rows.length;
+  const addButton = (
+    <button
+      className="primary"
+      disabled={!book || busy || !available.length}
+      onClick={() => open({ mode: "new" })}
+    >
+      <Plus size={18} />
+      Add {noun}
+    </button>
+  );
   return (
     <div className="tracker">
       <div className="heading">
@@ -160,14 +171,7 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
               : ""}
           </p>
         </div>
-        <button
-          className="primary"
-          disabled={!book || busy || !available.length}
-          onClick={() => open({ mode: "new" })}
-        >
-          <Plus size={18} />
-          Add {noun}
-        </button>
+        {!emptyAlerts && addButton}
       </div>
       <section className="panel" id="assets">
         {alerts ? (
@@ -222,10 +226,11 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
                 ) : (
                   <p>
                     {alerts
-                      ? "Choose Add alert to set a USD target for a top 100 asset."
+                      ? "Set a USD target for a top 100 asset."
                       : "Add a top 100 asset, its amount and your average buy price in USD."}
                   </p>
                 )}
+                {emptyAlerts && addButton}
               </div>
             ) : (
               <ul>

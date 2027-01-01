@@ -47,7 +47,7 @@ function Trending() {
         </h2>
         {trend.data && (
           <>
-            <Status feed={trend} label="CoinGecko trends" />
+            <Status feed={trend} source="CoinGecko trends" />
             <div className="rail-buttons">
               <button
                 className="icon"

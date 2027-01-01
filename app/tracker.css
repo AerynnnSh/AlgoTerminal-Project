@@ -49,7 +49,7 @@
 .empty-alerts {
   padding-block: 22px;
 }
-.tracker-empty svg {
+.tracker-empty > svg {
   color: var(--accent);
   margin-bottom: 6px;
 }

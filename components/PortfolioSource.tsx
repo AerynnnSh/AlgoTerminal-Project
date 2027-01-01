@@ -136,16 +136,22 @@ export function PortfolioSource({
         <nav aria-label="Portfolio source" className="portfolio-source">
           <Link
             href="/portfolio"
-            onClick={() => setSearch("")}
-            aria-current={spot ? undefined : "page"}
+            onClick={() => {
+              setExpanded(false);
+              setSearch("");
+            }}
+            aria-current={expanded || spot ? undefined : "page"}
           >
             <Wallet size={16} />
             Manual
           </Link>
           <Link
             href="/portfolio/bitget"
-            onClick={() => setSearch("")}
-            aria-current={spot ? "page" : undefined}
+            onClick={() => {
+              setExpanded(false);
+              setSearch("");
+            }}
+            aria-current={!expanded && spot ? "page" : undefined}
           >
             <Landmark size={16} />
             Bitget Spot
@@ -153,6 +159,7 @@ export function PortfolioSource({
           <button
             type="button"
             aria-expanded={expanded}
+            aria-pressed={expanded}
             onClick={() => setExpanded(!expanded)}
           >
             All sources

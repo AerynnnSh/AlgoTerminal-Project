@@ -14,11 +14,12 @@
   border-radius: var(--pill);
   color: var(--muted);
 }
-.portfolio-source a[aria-current] {
+.portfolio-source a[aria-current],
+.portfolio-source button[aria-pressed="true"],
+.portfolio-source button[aria-pressed="true"]:hover {
   background: var(--ink);
   color: var(--panel);
 }
-.portfolio-source button[aria-expanded="true"],
 .portfolio-source a:not([aria-current]):hover {
   background: var(--tint);
   color: var(--ink);
