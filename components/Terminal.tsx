@@ -165,10 +165,14 @@ function Overview() {
             <div className="market-value">
               <strong>{format(stats.cap, true)}</strong>
               {stats.change != null && (
-                <span className="change-tag"><Change value={stats.change} /> 24h</span>
+                <span className="change-tag">
+                  <Change value={stats.change} /> 24h
+                </span>
               )}
             </div>
-            <p>24h volume <b>{format(stats.volume, true)}</b></p>
+            <p>
+              24h volume <b>{format(stats.volume, true)}</b>
+            </p>
           </div>
           <dl className="dominance">
             {(["btc", "eth"] as const).map((key) => {
@@ -334,67 +338,85 @@ export function Terminal({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
-      <div className="wrap navigation"><MarketTabs /></div>
-      <Overview />
-        <div className="wrap">
-          {favorites.message && (
-            <div className="notice" role="status">
-              {favorites.message}{" "}
-              {favorites.failed && (
-                <button className="text-action" onClick={favorites.retry}>
-                  Retry
-                </button>
-              )}
-            </div>
-          )}
-          {tracker.message && (
-            <div role="alert" className="notice">
-              {tracker.message}
-              <button className="text-action" onClick={tracker.retry}>
-                Reload list
+      <div className="wrap navigation">
+        <MarketTabs />
+      </div>
+      <div className="wrap">
+        {favorites.message && (
+          <div className="notice" role="status">
+            {favorites.message}{" "}
+            {favorites.failed && (
+              <button className="text-action" onClick={favorites.retry}>
+                Retry
               </button>
-            </div>
-          )}
-          {rates.error && (
-            <div className="notice">
-              IDR unavailable. Showing USD.{" "}
-              <Status source="ExchangeRate-API" feed={rates} />
-            </div>
-          )}
-          {currency === "IDR" && rates.data && (
-            <div className="fx">
-              1 USD = {money(rate, "IDR")} ·{" "}
-              <a href="https://www.exchangerate-api.com/">ExchangeRate-API</a> ·{" "}
-              {new Date(rates.data.time).toLocaleDateString("en-GB")}
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
+        {tracker.message && (
+          <div role="alert" className="notice">
+            {tracker.message}
+            <button className="text-action" onClick={tracker.retry}>
+              Reload list
+            </button>
+          </div>
+        )}
+        {rates.error && (
+          <div className="notice">
+            IDR unavailable. Showing USD.{" "}
+            <Status source="ExchangeRate-API" feed={rates} />
+          </div>
+        )}
+        {currency === "IDR" && rates.data && (
+          <div className="fx">
+            1 USD = {money(rate, "IDR")} ·{" "}
+            <a href="https://www.exchangerate-api.com/">ExchangeRate-API</a> ·{" "}
+            {new Date(rates.data.time).toLocaleDateString("en-GB")}
+          </div>
+        )}
+      </div>
+      <Overview />
       <main id="content" className="wrap">
         {children}
       </main>
       <footer className="wrap">
         <div>
-          <Link className="brand" href="/" onClick={() => setSearch("")}>AlgoTerminal</Link>
+          <Link className="brand" href="/" onClick={() => setSearch("")}>
+            AlgoTerminal
+          </Link>
           <p>Crypto markets and portfolio tracking.</p>
           <Status feed={market} />
-          {configured === false && <p>Guest mode · GitHub sign-in is not configured</p>}
+          {configured === false && (
+            <p>Guest mode · GitHub sign-in is not configured</p>
+          )}
         </div>
         <div>
           <strong>Product</strong>
-          <Link href="/" onClick={() => setSearch("")}>All assets</Link>
-          <Link href="/favorites" onClick={() => setSearch("")}>Favorites</Link>
-          <Link href="/portfolio" onClick={() => setSearch("")}>Portfolio</Link>
-          <Link href="/alerts" onClick={() => setSearch("")}>Alerts</Link>
+          <Link href="/" onClick={() => setSearch("")}>
+            All assets
+          </Link>
+          <Link href="/favorites" onClick={() => setSearch("")}>
+            Favorites
+          </Link>
+          <Link href="/portfolio" onClick={() => setSearch("")}>
+            Portfolio
+          </Link>
+          <Link href="/alerts" onClick={() => setSearch("")}>
+            Alerts
+          </Link>
         </div>
         <div>
           <strong>Data</strong>
           <a href="https://www.coingecko.com/en/api">CoinGecko</a>
           <a href="https://www.exchangerate-api.com/">ExchangeRate-API</a>
-          <Link href="/portfolio/bitget" onClick={() => setSearch("")}>Bitget Spot</Link>
+          <Link href="/portfolio/bitget" onClick={() => setSearch("")}>
+            Bitget Spot
+          </Link>
         </div>
         <div>
           <strong>Project</strong>
-          <a href="https://github.com/AerynnnSh/AlgoTerminal-Project">GitHub repository</a>
+          <a href="https://github.com/AerynnnSh/AlgoTerminal-Project">
+            GitHub repository
+          </a>
         </div>
         <div className="legal">
           <span>© AerynnnSh</span>

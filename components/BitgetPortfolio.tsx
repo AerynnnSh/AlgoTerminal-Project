@@ -5,13 +5,11 @@ import {
   exchangeMessages,
   exchangeValue,
   secureTransport,
-  type ExchangeState,
   type Holding,
-  type Issue,
 } from "@/lib/exchange";
 import { decimal } from "@/lib/tracker";
-import { Status, Icon, Change } from "./MarketUI";
-import { PortfolioSource } from "./PortfolioSource";
+import { Icon, Change } from "./MarketUI";
+import { PortfolioSource, useSpotSnapshot } from "./PortfolioSource";
 import { useTerminal } from "./Terminal";
 
 function SecretInput({ id, label }: { id: string; label: string }) {
@@ -275,11 +273,10 @@ function SpotRows({
 }
 
 function BitgetAccount({ accountKey }: { accountKey: string }) {
-  const [state, setState] = useState<ExchangeState>();
+  const { state, setState, issue, setIssue, reload } =
+    useSpotSnapshot(accountKey);
   const [editor, setEditor] = useState<Editor | null>(null);
-  const [issue, setIssue] = useState<Issue | null>(null);
   const [busy, setBusy] = useState(false);
-  const [revision, reload] = useState(0);
   const [until, setUntil] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const { setSearch } = useTerminal();
@@ -301,28 +298,6 @@ function BitgetAccount({ accountKey }: { accountKey: string }) {
     window.location.href,
     process.env.NODE_ENV === "development",
   );
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const r = await fetch("/api/bitget", {
-          headers: { "X-Account-Key": accountKey },
-          cache: "no-store",
-          redirect: "error",
-          signal: controller.signal,
-        });
-        const data = await r.json();
-        if (controller.signal.aborted) return;
-        if (!r.ok) setIssue(data.error ?? "unavailable");
-        else setState(data);
-      } catch {
-        if (!controller.signal.aborted) setIssue("unavailable");
-      }
-    }
-    void load();
-    return () => controller.abort();
-  }, [accountKey, revision]);
-
   async function mutate(body: string) {
     if (busy || !secure) return;
     setBusy(true);
@@ -406,6 +381,7 @@ function BitgetAccount({ accountKey }: { accountKey: string }) {
       : null;
   return (
     <>
+      <PortfolioSource spot snapshot={state} failed={!!issue} />
       {issue && (
         <div role="alert" className="notice warning">
           {exchangeMessages[issue]}{" "}
@@ -520,7 +496,7 @@ function BitgetAccount({ accountKey }: { accountKey: string }) {
 }
 
 export function BitgetPortfolio() {
-  const { market, favorites } = useTerminal();
+  const { favorites } = useTerminal();
   return (
     <div className="tracker spot">
       <div className="heading">
@@ -530,10 +506,9 @@ export function BitgetPortfolio() {
         </div>
       </div>
       <section className="panel" id="assets">
-        <div className="table-bar">
-          <Status feed={market} />
-        </div>
-        <PortfolioSource spot />
+        {(!favorites.ready || !favorites.accountKey) && (
+          <PortfolioSource spot />
+        )}
         {!favorites.ready ? (
           <div className="waiting" role="status">
             {favorites.failed

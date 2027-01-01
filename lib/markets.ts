@@ -88,7 +88,8 @@ export function money(value: Value, currency: Currency, compact = false) {
   if (value == null || !Number.isFinite(value)) return missing;
   const absolute = Math.abs(value);
   if (absolute > 0 && absolute < 0.000001) {
-    return (currency === "IDR" ? "Rp " : "$") + value.toExponential(3);
+    const unit = currency === "IDR" ? "Rp " : "$";
+    return (value < 0 ? "> −" : "< ") + unit + "0.000001";
   }
   if (compact && absolute >= 1000)
     return (currency === "IDR" ? "Rp " : "$") + compactNumber(value);

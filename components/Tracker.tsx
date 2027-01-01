@@ -28,7 +28,7 @@ function Summary({ totals: t }: { totals: ReturnType<typeof portfolio> }) {
     <>
       <dl className="valuation">
         <div>
-          <dt>{t.missing ? "Priced value" : "Portfolio value"}</dt>
+          <dt>{t.missing ? "Manual · priced value" : "Manual value"}</dt>
           <dd>{format(t.value)}</dd>
         </div>
         <div>
@@ -155,8 +155,8 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
           <p>
             {book
               ? favorites.user
-                ? "Synced with your account"
-                : "Saved on this device. Sign in to sync."
+                ? "Synced to account"
+                : "Saved on this device"
               : ""}
           </p>
         </div>
@@ -170,10 +170,14 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
         </button>
       </div>
       <section className="panel" id="assets">
-        <div className="table-bar">
-          <Status feed={market} />
-        </div>
-        {!alerts && <PortfolioSource />}
+        {alerts ? (
+          <div className="table-bar">
+            <h2>Alert rules</h2>
+            <Status feed={market} />
+          </div>
+        ) : (
+          <PortfolioSource />
+        )}
         {!hasMarket && (
           <p className="notice">
             {market.busy
@@ -278,7 +282,11 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
                                 </small>
                               </>
                             ) : (
-                              <strong>
+                              <strong
+                                className={
+                                  row.enabled ? "waiting-rule" : "paused-rule"
+                                }
+                              >
                                 {!row.enabled
                                   ? "Paused"
                                   : current

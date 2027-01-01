@@ -1,25 +1,27 @@
 .portfolio-source {
   display: flex;
-  gap: 4px;
-  border-block: 1px solid var(--line);
-  margin-top: -1px;
-  padding: 8px 18px;
+  gap: 3px;
+  align-items: center;
 }
-.portfolio-source a {
+.portfolio-source :is(a, button) {
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0 15px;
-  gap: 8px;
-  font-weight: 600;
-  border-radius: 8px;
+  padding: 0 16px;
+  gap: 7px;
+  font-weight: 560;
+  border-radius: var(--pill);
   color: var(--muted);
 }
-.portfolio-source a[aria-current],
-.portfolio-source a:hover {
-  background: var(--soft);
-  color: var(--accent);
+.portfolio-source a[aria-current] {
+  background: var(--ink);
+  color: var(--panel);
+}
+.portfolio-source button[aria-expanded="true"],
+.portfolio-source a:not([aria-current]):hover {
+  background: var(--tint);
+  color: var(--ink);
 }
 .spot .tracker-empty p {
   max-width: 420px;
@@ -50,11 +52,11 @@
 }
 .spot-row {
   border-top: 1px solid var(--line);
-  font: 500 14px/1.55 var(--mono);
+  font: 500 14px/1.55 var(--sans);
   grid-template-columns: 1.25fr 1fr 1fr 1.45fr 1.3fr auto;
 }
 .spot-row:hover {
-  background: var(--paper);
+  background: color-mix(in srgb, var(--ink) 3%, var(--panel));
 }
 .spot-row strong,
 .spot-row button {
@@ -69,7 +71,7 @@
   min-width: 0;
 }
 .spot-row .identity small {
-  font-family: var(--mono);
+  font-family: var(--sans);
 }
 .spot-row .identity svg,
 .spot-row .identity img {
@@ -120,10 +122,12 @@
 }
 @media (max-width: 700px) {
   .portfolio-source {
-    padding: 8px 12px;
+    width: 100%;
     justify-content: center;
   }
-  .portfolio-source a {
+  .portfolio-source :is(a, button) {
+    font-size: 12px;
+    white-space: nowrap;
     flex: 1;
     padding-inline: 5px;
     gap: 5px;
@@ -164,5 +168,15 @@
   }
   .spot form .row-actions > button {
     padding-inline: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .portfolio-source svg {
+    display: none;
+  }
+  .spot form .row-actions > button {
+    padding-inline: 7px;
+    font-size: 13px;
   }
 }

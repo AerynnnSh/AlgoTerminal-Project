@@ -94,8 +94,8 @@ function Plot({
           >
             <defs>
               <linearGradient id="under" x1="0" x2="0" y1="0" y2="1">
-                <stop stopColor="var(--accent)" stopOpacity=".22" />
-                <stop offset="1" stopColor="var(--accent)" stopOpacity=".01" />
+                <stop stopColor="var(--ink)" stopOpacity=".12" />
+                <stop offset="1" stopColor="var(--ink)" stopOpacity=".01" />
               </linearGradient>
             </defs>
             <CartesianGrid
@@ -162,7 +162,7 @@ function Plot({
                 baseValue="dataMin"
                 fill="url(#under)"
                 fillOpacity={1}
-                stroke="var(--accent)"
+                stroke="var(--ink)"
                 strokeWidth={2}
                 isAnimationActive={false}
               />
@@ -171,7 +171,7 @@ function Plot({
               <Line
                 connectNulls={false}
                 dataKey="sma"
-                stroke="var(--ink)"
+                stroke="var(--accent)"
                 strokeDasharray="6 3"
                 dot={false}
                 isAnimationActive={false}
