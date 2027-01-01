@@ -5,6 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
+  ChartNoAxesCombined,
+  LayoutDashboard,
   Layers,
   Star,
   Wallet,
@@ -16,6 +18,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
+import { destinations, isActive } from "@/lib/navigation";
 import { useFeed, type Resource } from "@/lib/useFeed";
 import { useTracker } from "@/lib/useTracker";
 import { useFavorites } from "@/lib/useFavorites";
@@ -48,35 +51,35 @@ export function useTerminal() {
   return value;
 }
 
+const icons = {
+  "/": Layers,
+  "/favorites": Star,
+  "/portfolio": Wallet,
+  "/alerts": Bell,
+  "/funding": ChartNoAxesCombined,
+  "/heatmap": LayoutDashboard,
+};
+
 function MarketTabs() {
   const path = usePathname();
   const { setSearch, favorites } = useTerminal();
   return (
     <nav aria-label="Markets" className="tabs market-tabs">
-      {(
-        [
-          ["/", "All assets", Layers],
-          ["/favorites", "Favorites", Star],
-          ["/portfolio", "Portfolio", Wallet],
-          ["/alerts", "Alerts", Bell],
-        ] as const
-      ).map(([href, label, Icon]) => (
-        <Link
-          key={href}
-          href={href}
-          onClick={() => setSearch("")}
-          aria-current={
-            path === href ||
-            (href === "/portfolio" && path.startsWith("/portfolio/"))
-              ? "page"
-              : undefined
-          }
-        >
-          <Icon size={18} />
-          {label}
-          {href === "/favorites" && <span>{favorites.ids.length}</span>}
-        </Link>
-      ))}
+      {destinations.map(([href, label]) => {
+        const Icon = icons[href];
+        return (
+          <Link
+            key={href}
+            href={href}
+            onClick={() => setSearch("")}
+            aria-current={isActive(path, href) ? "page" : undefined}
+          >
+            <Icon size={18} />
+            {label}
+            {href === "/favorites" && <span>{favorites.ids.length}</span>}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -102,7 +105,7 @@ function SearchInput() {
       className="search"
       onSubmit={(e) => {
         e.preventDefault();
-        if (path.startsWith("/coin/")) router.push("/");
+        if (path.startsWith("/coin/") || path === "/heatmap") router.push("/");
         else document.getElementById("assets")?.scrollIntoView();
       }}
     >
@@ -394,18 +397,11 @@ export function Terminal({ children }: { children: React.ReactNode }) {
         </div>
         <div>
           <strong>Product</strong>
-          <Link href="/" onClick={() => setSearch("")}>
-            All assets
-          </Link>
-          <Link href="/favorites" onClick={() => setSearch("")}>
-            Favorites
-          </Link>
-          <Link href="/portfolio" onClick={() => setSearch("")}>
-            Portfolio
-          </Link>
-          <Link href="/alerts" onClick={() => setSearch("")}>
-            Alerts
-          </Link>
+          {destinations.map(([href, label]) => (
+            <Link key={href} href={href} onClick={() => setSearch("")}>
+              {label}
+            </Link>
+          ))}
         </div>
         <div>
           <strong>Data</strong>
