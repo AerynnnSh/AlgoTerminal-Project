@@ -1,0 +1,168 @@
+.portfolio-source {
+  display: flex;
+  gap: 4px;
+  border-block: 1px solid var(--line);
+  margin-top: -1px;
+  padding: 8px 18px;
+}
+.portfolio-source a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 15px;
+  gap: 8px;
+  font-weight: 600;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.portfolio-source a[aria-current],
+.portfolio-source a:hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+.spot .tracker-empty p {
+  max-width: 420px;
+  margin-bottom: 12px;
+}
+.spot .valuation {
+  grid-template-columns: 1fr 1fr;
+}
+.spot-header,
+.spot-row {
+  display: grid;
+  gap: 12px;
+  padding: 18px 22px;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  overflow-wrap: anywhere;
+}
+.spot-header p,
+.spot dialog p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.spot dialog p.warning {
+  color: var(--warn);
+}
+.spot .row-actions {
+  flex-wrap: wrap;
+}
+.spot-row {
+  border-top: 1px solid var(--line);
+  font: 500 14px/1.55 var(--mono);
+  grid-template-columns: 1.25fr 1fr 1fr 1.45fr 1.3fr auto;
+}
+.spot-row:hover {
+  background: var(--paper);
+}
+.spot-row strong,
+.spot-row button {
+  font: 600 14px var(--sans);
+}
+.spot-row .number,
+.spot-row small {
+  display: block;
+  font-size: 12px;
+}
+.spot-row .identity {
+  min-width: 0;
+}
+.spot-row .identity small {
+  font-family: var(--mono);
+}
+.spot-row .identity svg,
+.spot-row .identity img {
+  flex: none;
+}
+.spot .notice {
+  border-top: 1px solid var(--line);
+}
+.spot .notice.warning {
+  color: var(--warn);
+}
+.spot dialog {
+  width: min(480px, 95vw);
+}
+.hidden-field {
+  position: relative;
+}
+.spot form .hidden-field input {
+  padding-right: 52px;
+}
+.hidden-field button {
+  position: absolute;
+  right: 2px;
+  top: 1px;
+}
+.spot .confirm-read {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.spot .confirm-read input {
+  margin: 0;
+  min-height: 20px;
+  width: 20px;
+  flex: none;
+  accent-color: var(--accent);
+}
+@media (max-width: 980px) {
+  .spot-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .spot-row .text-action {
+    justify-self: start;
+    padding: 0;
+  }
+}
+@media (max-width: 700px) {
+  .portfolio-source {
+    padding: 8px 12px;
+    justify-content: center;
+  }
+  .portfolio-source a {
+    flex: 1;
+    padding-inline: 5px;
+    gap: 5px;
+  }
+  .spot-row,
+  .spot-header {
+    padding: 15px;
+  }
+  .spot-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    font-size: 13px;
+  }
+  .spot-row .identity {
+    grid-area: 1/1;
+  }
+  .spot-row .text-action {
+    grid-area: 1/2;
+    justify-self: end;
+  }
+  .spot-row .identity > div {
+    min-width: 0;
+  }
+  .spot-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .spot-header .row-actions {
+    justify-content: flex-start;
+  }
+  .spot-header .row-actions button {
+    padding-inline: 10px;
+  }
+  .spot .valuation {
+    grid-template-columns: 1fr;
+  }
+  .spot form {
+    padding: 14px;
+    gap: 12px;
+  }
+  .spot form .row-actions > button {
+    padding-inline: 10px;
+  }
+}

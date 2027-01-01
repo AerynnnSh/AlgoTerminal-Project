@@ -75,7 +75,7 @@ function SearchInput() {
       <input
         ref={field}
         placeholder={
-          path === "/portfolio"
+          path.startsWith("/portfolio")
             ? "Search holdings"
             : path === "/alerts"
               ? "Search alerts"

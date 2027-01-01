@@ -1,4 +1,4 @@
-# GitHub sign-in and Neon favorites
+# GitHub sign-in and Neon account data
 
 Guest mode works with no account settings. The server enables GitHub sign-in only when all four required variables are nonempty. A configured server still needs a working database, migrations and matching OAuth settings.
 
@@ -51,6 +51,10 @@ The [Phase 2A migration](../drizzle/0001_manual_portfolio_and_alerts.sql) adds o
 1. Verify that the Phase 1 migration is recorded in the Drizzle migration journal on the target database. If the existing schema was created manually and lacks migration history, reconcile it before proceeding. Do not rerun the initial SQL against existing tables.
 2. Test `npm run db:migrate` first on an isolated development branch with synthetic account data. Confirm both tables exist and earlier sign-in and favorites still work. Use that migrated branch for local review.
 3. Before a production release, confirm the intended Neon project, branch and restore point. Have the owner run the reviewed migration once via the trusted runner below. Keep production settings separate from localhost. Never use schema push or a reset as part of this upgrade.
+
+### Upgrade a Phase 2A database
+
+The [Bitget guide](bitget.md) covers migration 0002, the independent encryption key, the release checklist and the limits of Classic Spot support. Keep exchange settings server-only. Check the migration journal before applying pending SQL.
 
 ## 4. Configure production on Vercel
 

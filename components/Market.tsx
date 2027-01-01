@@ -420,7 +420,12 @@ export function MarketTabs() {
           key={href}
           href={href}
           onClick={() => setSearch("")}
-          aria-current={path === href ? "page" : undefined}
+          aria-current={
+            path === href ||
+            (href === "/portfolio" && path.startsWith("/portfolio/"))
+              ? "page"
+              : undefined
+          }
         >
           <Icon size={18} />
           {label}

@@ -1,115 +1,116 @@
 # AlgoTerminal
 
-[Live demo](https://algoterminal.vercel.app) · [Repository](https://github.com/AerynnnSh/AlgoTerminal-Project) · Built by AerynnnSh
+A crypto market terminal for comparing assets, tracking holdings and setting price alerts in USD or IDR.
 
-Astra brings market comparisons, favorites, manual portfolios and price alerts to desktop, tablet and mobile. The public deployment may be on an earlier revision.
+[Live demo](https://algoterminal.vercel.app) · [Repository](https://github.com/AerynnnSh/AlgoTerminal-Project) · [Run locally](#run-locally) · [Architecture](#architecture)
 
-## Phase 2A · Portfolio and price alerts
+![AlgoTerminal in guest mode showing market totals, trending assets and the ranked market table](docs/markets.png)
 
-Open **Portfolio** or **Alerts** from the market tabs. Both pages use the same top 100 USD snapshot as All assets. The header search filters the current list. Currency changes convert the display with the same USD/IDR rate as the terminal. Stored amounts and USD prices stay unchanged.
+[Coin chart](docs/bitcoin.png) · [Mobile markets](docs/home-320.png) · [Rate limit state](docs/chart-cooldown.png)
 
-- **Portfolio** supports one manual holding per asset. Choose an asset, enter its amount and average USD purchase price, then edit those quantities or confirm deletion. Cost basis is amount times average price. Value is amount times current price. Unrealized PnL compares the two, and allocation uses the total priced value. Best and worst rank percentage returns when at least two prices are available.
-- **Missing prices** can occur when an asset leaves the top 100 or a quote is unavailable. The position stays visible. Total cost includes it, while value, PnL, return percentages and allocation use only priced positions. A list with no prices shows unavailable values. Retained quotes display Cached and their original update time.
-- **Price alerts** compare USD prices at or above, or at or below, the target. Distance is the absolute price gap divided by the current price. Pause or resume a waiting alert. A fresh snapshot on open or refresh while the terminal is running can trigger it. The first matching snapshot time stays recorded until deletion. Delete and recreate to rearm. Cached, absent and expired quotes cannot trigger an alert. There is no background monitor, push, email or browser notification.
-- Enter positive decimals with up to 15 significant digits and 14 fractional places, without grouping separators. The form accepts a dot or comma as the decimal separator.
-- Guests keep up to 1,000 combined entries in localStorage on this device. Signing in merges them into Neon once confirmed. An existing account holding wins on the same coin. Identical alerts match by coin, direction and numeric USD target, preserving the account status. Failed saves leave the previous list visible. See the [migration and account checklist](docs/accounts.md) before enabling account features.
+## Release status
 
-## Screenshots
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 1 | Live | Astra interface, markets, asset details and favorites. GitHub sign-in and account favorites verified in production. |
+| 2A | Live | Manual portfolio and price alerts verified in production. Shared market caching is optional. |
+| 2B | [In review · PR #4](https://github.com/AerynnnSh/AlgoTerminal-Project/pull/4) | Read-only Bitget Classic Spot sync. The signed-in connection form was verified locally. A real exchange connection still needs verification after merge and deployment. |
 
-Local guest-mode captures with real market snapshots. Prices reflect the capture time. Holdings and targets were entered for the walkthrough.
+## Features
 
-![Manual portfolio in USD](docs/portfolio.png)
+- **Markets** — Browse the top 100 assets by market cap and ten trending coins. Press `/` to search by name or ticker. Sort by rank, price, price changes or market cap.
+- **Asset details** — Inspect market stats and supply, switch between area and OHLC charts from one day to one year, and overlay SMA 14 or EMA 50. The simulator estimates profit or loss at a target price before fees and taxes.
+- **Favorites** — Save coins as a guest or sign in with GitHub to sync across devices.
+- **Manual portfolio** — Enter an amount and average USD purchase price per asset. Track cost, market value, unrealized profit or loss and allocation.
+- **Price alerts** — Set an inclusive upper or lower USD target. Pause or resume a waiting alert. Triggered alerts keep their first match until deleted.
+- **Bitget Spot** — Connect one Classic Spot account and refresh balances on demand. Its holdings and totals stay separate from the manual portfolio, even for the same coin.
+- **Display** — Switch between light and dark themes or USD and IDR. Preferences stay in the browser. Currency changes leave stored USD prices and targets intact.
 
-[Price alerts in IDR on a 390px screen](docs/alerts-390.png)
+## Architecture
 
-![Light theme with market statistics, trending assets and sortable prices](docs/markets.png)
+| Layer | Technology | Responsibility |
+| --- | --- | --- |
+| Interface | Next.js 16 App Router, React 19, TypeScript 5 | Market views and interactive portfolio tools |
+| Presentation | Tailwind CSS 4, Recharts 3, Lucide React, next-themes | Responsive layouts, charts, icons and themes |
+| Public data | Next.js Route Handlers, CoinGecko, ExchangeRate-API | Fetch market snapshots and USD/IDR rates on the server |
+| Accounts | Auth.js v5 beta, GitHub OAuth, Neon Postgres, Drizzle ORM | Persist sessions and account-owned data using the [database schema](db/schema.ts) |
+| Cache | Process memory, optional Upstash Redis | Share public snapshots, refresh coordination and retry deadlines across instances |
+| Verification | ESLint 9, TypeScript, Node.js test runner, PGlite | Check types and behavior and exercise migrations against disposable Postgres |
 
-![Dark theme with Bitcoin price history, SMA and EMA overlays and the IDR simulator](docs/bitcoin.png)
+**Guest to account.** Guests use browser local storage. On sign-in, missing favorites merge into the account. An existing account holding wins for the same coin. Alerts match by coin, direction and numeric USD target, preserving the account alert's status. Guest entries are cleared only after confirmation.
 
-Review captures show [Home at 320px](docs/home-320.png), [Favorites at 390px](docs/favorites-390.png), [Bitcoin at 768px](docs/bitcoin-768.png) and [a retained chart during a simulated HTTP 429](docs/chart-cooldown.png).
+**Market refresh.** Portfolio and alerts reuse the market snapshot. The server combines concurrent requests for the same feed. Private account data and exchange credentials stay out of the shared market cache.
 
-For comparison, the [original project banner](img/banner1.png) shows the interface before Astra.
+## Data freshness and limits
+
+**Live** means a successful snapshot is within its freshness window. **Cached** keeps the last available data and its original timestamp visible during refreshes or upstream failures. Each feed has its own clock.
+
+| Feed | Refresh window |
+| --- | --- |
+| Markets, global stats and extra favorite quotes | 2 minutes |
+| Asset details and charts | 5 minutes |
+| Trending, similar assets and exchange rate checks | 15 minutes |
+| Category index | 24 hours |
+
+- **Rate limits** — A CoinGecko HTTP 429 pauses requests across its feeds until `Retry-After` expires, with a 60-second fallback. The currency feed has a separate cooldown. A cold cache can leave data unavailable until retry.
+- **Alerts** — Only a fresh snapshot while the terminal is open can trigger an alert. A crossing between refreshes can be missed. Cached or missing prices never trigger alerts.
+- **Valuation** — Assets without a usable quote remain visible. Manual portfolio cost includes unpriced holdings, while valuation and returns use priced holdings only. Chart indicators count samples, whose duration varies by range.
+- **Bitget history** — Automatic cost basis requires buy-only USDT fills reconciled with bills and balances within a 90-day window. Estimates use the current USDT rate. Incomplete history leaves automatic cost and profit or loss unavailable. A manual USD average is labeled separately.
+
+## Security
+
+- **Ownership** — The server derives the owner from the Auth.js session. `X-Account-Key` guards against stale tabs after account changes. Account mutations require same-origin JSON requests.
+- **Exchange access** — The server sends only signed GET requests to Bitget for account information, Spot assets, fills and bills. Trading, transfers and withdrawals are unsupported. Detected write permissions and unsupported permission codes are rejected. Missing permission evidence requires explicit acknowledgement and remains marked unverified.
+- **Credential storage** — The server encrypts exchange credentials with AES-256-GCM and records the key version for rotation. Disconnect deletes the encrypted connection and cascades to synced holdings and cost overrides. Revoke the key separately in Bitget.
+- **Abuse controls** — Connection attempts are limited to five per account and twenty per IP every 15 minutes. Manual sync has a 60-second cooldown and respects longer provider limits. IP allowlisting may be impractical on Vercel when outbound addresses vary.
 
 ## Run locally
 
-Use Node.js 22.14 or newer and npm. The market terminal works without an environment file.
+Use Node.js 22.14 or newer and npm. Guest mode works without an environment file.
 
 ```sh
 git clone https://github.com/AerynnnSh/AlgoTerminal-Project.git
 cd AlgoTerminal-Project
-npm install
+npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). If you already have the Phase 1 working copy, start with `npm install` in the project root.
+Open [localhost:3000](http://localhost:3000). For optional integrations, see the [environment template](.env.example). Keep settings server-side and use separate development and production resources.
+
+| Integration | Environment variables |
+| --- | --- |
+| Neon and GitHub sign-in | `DATABASE_URL`, `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` |
+| Explicit authentication origin when needed | `AUTH_URL` |
+| Optional shared cache | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` |
+| Bitget credential encryption | `EXCHANGE_CREDENTIAL_ENCRYPTION_KEY` (32 random bytes encoded as Base64) |
+| Optional key rotation | `EXCHANGE_CREDENTIAL_KEY_VERSION`, `EXCHANGE_CREDENTIAL_PREVIOUS_KEYS` |
+
+### Commands
 
 | Command | Purpose |
 | --- | --- |
-| `npm run lint` | ESLint with Next.js and TypeScript rules |
-| `npm run typecheck` | Check TypeScript without emitting files |
-| `npm test` | Run focused Node tests without external network access |
-| `npm run build` | Create a production build |
-| `npm start` | Serve the production build |
-| `npm run db:generate` | Generate Drizzle migrations from schema changes |
-| `npm run db:migrate` | Apply pending migrations to the configured database |
-| `npm audit` | Check the dependency tree for known vulnerabilities |
+| `npm run lint` / `npm run typecheck` | Run ESLint and TypeScript checks |
+| `npm test` | Run the test suite, including disposable database tests |
+| `npm run build` / `npm start` | Build and serve the production app locally |
+| `npm audit` | Check dependency advisories |
+| `npm run db:generate` | Generate a migration after an intentional schema change |
+| `npm run db:migrate` | Apply pending migrations to a verified database target |
 
-## Tech stack
+### Migrations and deployment
 
-The app uses Next.js 16.5.3 with the App Router, React 19.2.3, TypeScript 5, Tailwind CSS 4 and next-themes 0.4. Charts use Recharts and date-fns. Lucide React provides icons. Optional accounts use Auth.js (next-auth v5 beta) with GitHub, Neon Postgres, Drizzle ORM and Drizzle Kit. See [package.json](package.json) and [the lockfile](package-lock.json) for versions.
-
-## Markets and favorites
-
-- **All assets** shows up to 100 assets by market cap, 20 per page. Search the loaded list by name or ticker. Press `/` to focus search and Escape to clear it. Sort rank, price, 1h, 24h, 7d or market cap in either direction. The desktop table includes 7-day price traces. Small screens use a compact list with a sort menu.
-- **Trending** links to the first ten assets in CoinGecko's trending results. Their rank reflects trending order, independent of market-cap rank.
-- **Favorites** persist in localStorage for guests and in Neon for signed-in users. The app requests quotes for up to 100 saved assets outside the market list.
-- **Asset details** include price, daily movement, market statistics, supply, historical extremes, categories, plain-text descriptions and HTTPS links when available. Similar assets use a shared CoinGecko category. A labeled list of other top assets is the fallback.
-- **Price history** offers 1, 7, 30, 90 and 365 days, an area view, and OHLC candles when available. Hover to inspect values or toggle the SMA 14 and EMA 50 overlays. Both indicators use closing samples from the selected view. The periods count samples, which may have different durations by range. No overlay is drawn before enough observations exist.
-- **Scenario simulator** uses the asset's displayed entry quote. Switching between USD and IDR converts the investment, target price, position value and profit or loss together. The calculation excludes fees and taxes.
-- Light and dark themes and the display currency persist locally.
-
-## Market data and freshness
-
-The browser requests market JSON through Next.js routes. [CoinGecko](https://docs.coingecko.com/reference/introduction) supplies the USD market data and token icons. [ExchangeRate-API](https://www.exchangerate-api.com/) supplies the USD to IDR rate. The same conversion applies to current and historical prices, so IDR charts use the current rate throughout. Percentage changes come from the USD series. If the FX request fails, IDR is disabled and prices display in USD.
-
-| Route or resource | Source | Freshness window |
-| --- | --- | --- |
-| `/api/market` and `?feed=global` | CoinGecko markets and global stats | 2 minutes |
-| `/api/market?feed=trending` | CoinGecko trending search | 15 minutes |
-| `/api/market?feed=fx` | ExchangeRate-API open USD feed | 15 minutes between checks |
-| `/api/coin/[id]` and `/api/coin/[id]/chart` | CoinGecko detail, market chart and OHLC | 5 minutes |
-| `/api/coin/[id]?similar` | CoinGecko category markets | 15 minutes, category index 24 hours |
-
-**Live** means a successful snapshot inside its freshness window. Times show the last successful fetch in the browser's time zone. Global statistics, trending ranks, market quotes, metadata and history have separate refresh windows. Automatic polling follows each open feed’s expiry. Manual refresh skips fresh feeds and pending cooldowns. Trending cards use market quotes where available and identify prices taken from the trending feed. The detail header and simulator share the same quote. The chart labels its last sample separately from the fetch time.
-
-**Cached** marks retained data while updating, after expiry or after failure. Switching chart ranges or modes keeps the last successful plot and identifies the requested view until the new series arrives. Rate-limited feeds automatically retry after the cooldown. Amounts use international grouping and compact units up to Q (quadrillion).
-
-The server coalesces concurrent requests by URL and keeps up to 256 entries per process. CoinGecko 429 responses pause expired and cold requests across its feeds until Retry-After (seconds or HTTP date, default 60 seconds). FX cooldowns are independent. Other upstream failures retry after 10 seconds. The last successful data remains visible with its original timestamp while retained. A restart or cold process starts empty unless shared caching is configured. On a cold miss, the screen shows an error with either a retry time or a manual retry action. A dash means a field was unavailable.
-
-Seven- and 30-day price charts reuse the last samples of the 90-day hourly series. Seven-day candles use the last week of the 30-day OHLC series. Both views keep upstream timestamps and prices. The app never constructs candles from a price line. It uses no Binance WebSocket, static FX rates or paid market keys.
-
-### Optional shared market cache
-
-Create an Upstash Redis database near the deployment region. In its [REST settings](https://upstash.com/docs/redis/features/restapi), obtain the endpoint and standard read/write token. Configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` as **server-only** variables in the intended Vercel environment, then redeploy. Use a separate database for local development. Missing settings or Redis errors fall back to process memory. No market API key is needed.
-
-Only public feed data, retry deadlines and short refresh leases enter Redis. Snapshot retention is 24 hours (48 hours for the category index), separate from the freshness windows above. One instance acquires a 13-second refresh lease per key. Others recheck after 350 ms and retry shortly if the result is still pending. Without Redis, separate processes may each make one upstream request per key. Portfolio and Alerts never request a quote per row. Favorites outside the top 100 use one sorted batch of up to 100 IDs with a two-minute TTL.
-
-## Optional GitHub sign-in
-
-Follow the [Neon, GitHub and Vercel setup guide](docs/accounts.md) to provision a database, apply the committed migrations and register OAuth Apps. Set `DATABASE_URL`, `AUTH_SECRET`, `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` on the server only. See the [blank template](.env.example). If any are missing, sign-in stays disabled and the market terminal runs in guest mode.
-
-Auth.js links a GitHub identity to an internal user ID and stores sessions in Postgres. The server uses the session to read and change only that user's favorites. On sign-in, missing guest favorites merge into the account without duplicates. The browser clears the guest copy after confirmation. Failed account changes retain the previous list. Signing out returns to guest mode and leaves the account list intact.
-
-**Limitations.** Guest favorites belong to one browser profile and depend on local storage. The initial migration creates an empty schema and does not import earlier remote accounts or lists. Offline tests use PGlite. Real sign-in requires a configured GitHub OAuth App and a migrated Neon database.
-
-GitHub sign-in and account favorites were verified in the Phase 1 production deployment. Phase 2A account data requires a separate migration and verification.
+1. Follow the [account setup guide](docs/accounts.md) to register the GitHub callback and configure a pooled Neon connection for the app.
+2. For a new database, review pending migrations and supply the direct Neon connection as `DATABASE_URL` only to the migration process. [Migration 0002](drizzle/0002_bitget_read_only.sql) has already been applied to the current production database. Do not rerun it as a release step.
+3. Configure server settings in the intended Vercel environment and redeploy. Verify sign-in, favorites, manual holdings and alerts on the deployed domain.
+4. After Phase 2B ships, follow the [Bitget review checklist](docs/bitget.md) with a dedicated read-only key. Compare balances, sync, reload, check a manual override, disconnect and revoke the test key.
 
 ## Roadmap
 
-Phase 2A has no exchange access or exchange credential storage. The following work is planned for future releases.
-
-- **Phase 2B** plans read-only Bitget integration after a separate security review.
-- **Later phases** will cover Funding and OI, Heatmap, News, Calendar, Whale Alerts and IBIT Tracker, followed by final refinements to the live terminal.
+| Planned phase | Scope |
+| --- | --- |
+| 3 | Funding rates, open interest and heatmap |
+| 4 | News and calendar |
+| 5 | Whale alerts and IBIT tracker |
+| Final polish | Accessibility, responsive layouts and performance review |
 
 ## License
 

@@ -15,6 +15,13 @@
       "when": 1798692592718,
       "tag": "0001_manual_portfolio_and_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798774746680,
+      "tag": "0002_bitget_read_only",
+      "breakpoints": true
     }
   ]
 }
