@@ -202,7 +202,11 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
               </p>
             )}
             {!filtered.length ? (
-              <div className="tracker-empty">
+              <div
+                className={
+                  alerts ? "tracker-empty empty-alerts" : "tracker-empty"
+                }
+              >
                 <EmptyIcon size={30} />
                 <h2>
                   {rows.length
@@ -218,7 +222,7 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
                 ) : (
                   <p>
                     {alerts
-                      ? "Set a USD target for a top 100 asset."
+                      ? "Choose Add alert to set a USD target for a top 100 asset."
                       : "Add a top 100 asset, its amount and your average buy price in USD."}
                   </p>
                 )}

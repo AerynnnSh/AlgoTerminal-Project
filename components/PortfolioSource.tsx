@@ -39,44 +39,51 @@ export function useSpotSnapshot(accountKey: string) {
 
 type SnapshotProps = { snapshot?: ExchangeState; failed?: boolean };
 
-function SpotValue({ snapshot, failed }: SnapshotProps) {
-  const { market, format } = useTerminal();
-  if (!snapshot)
-    return failed ? "Connection unavailable" : "Checking connection…";
-  const link = snapshot.connection;
-  if (!link) return snapshot.enabled ? "Not connected" : "Connection disabled";
-  const value = exchangeValue(link.holdings, market.data ?? []);
-  return (
-    <>
-      {link.holdings.length ? format(value.total) : "No positive balances"}
-      <small>
-        {value.missing > 0 && value.missing + " unpriced · "}
-        {link.syncFailed
-          ? "Cached balances"
-          : link.lastError
-            ? "Partial sync"
-            : "Synced"}{" "}
-        · {new Date(link.syncedAt).toLocaleString()}
-      </small>
-    </>
-  );
-}
-
-function StoredSpotValue({ accountKey }: { accountKey: string }) {
+function StoredComparison({ accountKey }: { accountKey: string }) {
   const { state, issue } = useSpotSnapshot(accountKey);
-  return <SpotValue snapshot={state} failed={!!issue} />;
+  return <AllSources snapshot={state} failed={!!issue} />;
 }
 
-function AllSources({
-  spot,
-  snapshot,
-  failed,
-}: SnapshotProps & { spot: boolean }) {
+function AllSources({ snapshot, failed }: SnapshotProps) {
   const { market, tracker, favorites, format } = useTerminal();
-  const manual = portfolio(tracker.book?.holdings ?? [], market.data ?? []);
+  const quotes = market.data ?? [];
+  const manual = portfolio(tracker.book?.holdings ?? [], quotes);
+  const link = snapshot?.connection;
+  const spot = exchangeValue(link?.holdings ?? [], quotes);
+  const spotStatus = !favorites.ready
+    ? favorites.failed
+      ? "Account unavailable"
+      : "Checking account…"
+    : !favorites.accountKey
+      ? "Sign in to view"
+      : !snapshot
+        ? failed
+          ? "Connection unavailable"
+          : "Checking connection…"
+        : !link
+          ? snapshot.enabled
+            ? "Not connected"
+            : "Connection disabled"
+          : "No positive balances";
+
+  // Sum priced values before currency conversion. Unknown sources are not zero.
+  const total =
+    manual.value !== null && spot.total !== null
+      ? manual.value + spot.total
+      : (manual.value ?? spot.total);
+  const scope =
+    manual.value !== null && spot.total !== null
+      ? "Manual + Bitget"
+      : manual.value !== null
+        ? "Manual only"
+        : "Bitget only";
   return (
     <section className="comparison" aria-label="All sources">
       <dl>
+        <div>
+          <dt>{total === null ? "Total" : "Total · " + scope}</dt>
+          <dd>{format(total)}</dd>
+        </div>
         <div>
           <dt>Manual</dt>
           <dd>
@@ -93,28 +100,24 @@ function AllSources({
         <div>
           <dt>Bitget Spot</dt>
           <dd>
-            {!favorites.ready ? (
-              favorites.failed ? (
-                "Account unavailable"
-              ) : (
-                "Checking account…"
-              )
-            ) : !favorites.accountKey ? (
-              "Sign in to view"
-            ) : spot ? (
-              <SpotValue snapshot={snapshot} failed={failed} />
-            ) : (
-              <StoredSpotValue
-                key={favorites.accountKey}
-                accountKey={favorites.accountKey}
-              />
+            {spot.rows.length ? format(spot.total) : spotStatus}
+            {link && (
+              <small>
+                {spot.missing > 0 && spot.missing + " unpriced · "}
+                {link.syncFailed
+                  ? "Cached balances"
+                  : link.lastError
+                    ? "Partial sync"
+                    : "Synced"}{" "}
+                · {new Date(link.syncedAt).toLocaleString()}
+              </small>
             )}
           </dd>
         </div>
       </dl>
       <p>
-        Values use priced holdings only. Sources stay separate because manual
-        entries may also appear in Bitget.
+        Priced holdings only. Holdings recorded in both sources may be counted
+        twice.
       </p>
     </section>
   );
@@ -125,7 +128,7 @@ export function PortfolioSource({
   snapshot,
   failed,
 }: SnapshotProps & { spot?: boolean }) {
-  const { setSearch, market } = useTerminal();
+  const { setSearch, market, favorites } = useTerminal();
   const [expanded, setExpanded] = useState(false);
   return (
     <>
@@ -157,9 +160,15 @@ export function PortfolioSource({
         </nav>
         <Status feed={market} />
       </div>
-      {expanded && (
-        <AllSources spot={spot} snapshot={snapshot} failed={failed} />
-      )}
+      {expanded &&
+        (!spot && favorites.ready && favorites.accountKey ? (
+          <StoredComparison
+            key={favorites.accountKey}
+            accountKey={favorites.accountKey}
+          />
+        ) : (
+          <AllSources snapshot={snapshot} failed={failed} />
+        ))}
     </>
   );
 }

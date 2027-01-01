@@ -154,49 +154,52 @@ function Overview() {
   const stats = feed.data;
   if (path !== "/" && path !== "/favorites") return null;
   return (
-    <section aria-label="Global market statistics" className="wrap overview">
-      {stats ? (
-        <>
-          <div className="market-total">
-            <div className="heading">
-              <h2>Total market cap</h2>
-              <Status feed={feed} />
+    <>
+      {path === "/" && <h1 className="wrap markets-title">Crypto markets</h1>}
+      <section aria-label="Global market statistics" className="wrap overview">
+        {stats ? (
+          <>
+            <div className="market-total">
+              <div className="heading">
+                <h2>Total market cap</h2>
+                <Status feed={feed} />
+              </div>
+              <div className="market-value">
+                <strong>{format(stats.cap, true)}</strong>
+                {stats.change != null && (
+                  <span className="change-tag">
+                    <Change value={stats.change} /> 24h
+                  </span>
+                )}
+              </div>
+              <p>
+                24h volume <b>{format(stats.volume, true)}</b>
+              </p>
             </div>
-            <div className="market-value">
-              <strong>{format(stats.cap, true)}</strong>
-              {stats.change != null && (
-                <span className="change-tag">
-                  <Change value={stats.change} /> 24h
-                </span>
-              )}
-            </div>
-            <p>
-              24h volume <b>{format(stats.volume, true)}</b>
-            </p>
-          </div>
-          <dl className="dominance">
-            {(["btc", "eth"] as const).map((key) => {
-              const value = stats[key];
-              return (
-                <div key={key}>
-                  <dt>{key.toUpperCase()} dominance</dt>
-                  <dd>
-                    {percent(value, false)}
-                    {value != null && value >= 0 && value <= 100 && (
-                      <span aria-hidden className="ticks">
-                        <i style={{ width: value + "%" }} />
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-        </>
-      ) : (
-        <Waiting feed={feed} label="Global market statistics" />
-      )}
-    </section>
+            <dl className="dominance">
+              {(["btc", "eth"] as const).map((key) => {
+                const value = stats[key];
+                return (
+                  <div key={key}>
+                    <dt>{key.toUpperCase()} dominance</dt>
+                    <dd>
+                      {percent(value, false)}
+                      {value != null && value >= 0 && value <= 100 && (
+                        <span aria-hidden className="ticks">
+                          <i style={{ width: value + "%" }} />
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </>
+        ) : (
+          <Waiting feed={feed} label="Global market statistics" />
+        )}
+      </section>
+    </>
   );
 }
 
