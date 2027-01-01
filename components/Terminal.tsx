@@ -13,6 +13,7 @@ import {
   Bell,
   Github,
   Moon,
+  Newspaper,
   RefreshCw,
   Search,
   Sun,
@@ -58,6 +59,7 @@ const icons = {
   "/alerts": Bell,
   "/funding": ChartNoAxesCombined,
   "/heatmap": LayoutDashboard,
+  "/news": Newspaper,
 };
 
 function MarketTabs() {
@@ -105,7 +107,8 @@ function SearchInput() {
       className="search"
       onSubmit={(e) => {
         e.preventDefault();
-        if (path.startsWith("/coin/") || path === "/heatmap") router.push("/");
+        if (path.startsWith("/coin/") || path === "/heatmap" || path === "/news")
+          router.push("/");
         else document.getElementById("assets")?.scrollIntoView();
       }}
     >
