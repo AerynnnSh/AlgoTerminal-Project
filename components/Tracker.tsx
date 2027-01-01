@@ -13,6 +13,7 @@ import { percent } from "@/lib/markets";
 import { useTerminal } from "./Terminal";
 import { Icon, Change, Status } from "./MarketUI";
 import { MarketTabs } from "./Market";
+import { PortfolioSource } from "./PortfolioSource";
 
 type Editor =
   | { mode: "new" }
@@ -174,6 +175,7 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
           <MarketTabs />
           <Status feed={market} />
         </div>
+        {!alerts && <PortfolioSource />}
         {!hasMarket && (
           <p className="notice">
             {market.busy

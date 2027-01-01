@@ -4,6 +4,14 @@
 
 Astra brings market comparisons, favorites, manual portfolios and price alerts to desktop, tablet and mobile. The public deployment may be on an earlier revision.
 
+## Phase 2B · Bitget Spot
+
+Open **Portfolio → Bitget Spot** after GitHub sign-in to connect one dedicated read-only Classic Spot key. AlgoTerminal reads balances and recent history on connect and on **Sync now**. The manual and Bitget views keep separate holdings and totals. The app has no trading, transfer or withdrawal actions.
+
+Only positive balances appear. The app omits unavailable prices from the total. Automatic cost estimates require reconciled USDT purchases within 90 days. Older purchases, transfers or gaps may require a manual USD average. **Disconnect** deletes the local connection, synced balances and overrides. Revoke the API key separately at Bitget.
+
+See the [Bitget setup and review guide](docs/bitget.md) for permission checks, deployment, key rotation and limitations. Without a vault key, new connections and exchange sync are disabled. The manual portfolio, favorites and alerts remain available.
+
 ## Phase 2A · Portfolio and price alerts
 
 Open **Portfolio** or **Alerts** from the market tabs. Both pages use the same top 100 USD snapshot as All assets. The header search filters the current list. Currency changes convert the display with the same USD/IDR rate as the terminal. Stored amounts and USD prices stay unchanged.
@@ -106,10 +114,7 @@ GitHub sign-in and account favorites were verified in the Phase 1 production dep
 
 ## Roadmap
 
-Phase 2A has no exchange access or exchange credential storage. The following work is planned for future releases.
-
-- **Phase 2B** plans read-only Bitget integration after a separate security review.
-- **Later phases** will cover Funding and OI, Heatmap, News, Calendar, Whale Alerts and IBIT Tracker, followed by final refinements to the live terminal.
+Later phases are planned for Funding and OI, Heatmap, News, Calendar, Whale Alerts and IBIT Tracker, followed by final refinements to the live terminal.
 
 ## License
 
