@@ -10,7 +10,6 @@ import {
   type Issue,
 } from "@/lib/exchange";
 import { decimal } from "@/lib/tracker";
-import { MarketTabs } from "./Market";
 import { Status, Icon, Change } from "./MarketUI";
 import { PortfolioSource } from "./PortfolioSource";
 import { useTerminal } from "./Terminal";
@@ -532,7 +531,6 @@ export function BitgetPortfolio() {
       </div>
       <section className="panel" id="assets">
         <div className="table-bar">
-          <MarketTabs />
           <Status feed={market} />
         </div>
         <PortfolioSource spot />

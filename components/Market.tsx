@@ -1,5 +1,4 @@
 "use client";
-import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import {
@@ -9,10 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Flame,
-  Layers,
-  Star,
-  Wallet,
-  Bell,
 } from "lucide-react";
 import {
   missing,
@@ -370,7 +365,7 @@ export function Market({ saved = false }: { saved?: boolean }) {
       {!saved && !search && <Trending />}
       <section id="assets" className="panel">
         <div className="table-bar">
-          <MarketTabs />
+          <h2>{saved ? "Saved assets" : "Market prices"}</h2>
           {market.data && <Status feed={market} label="Market quotes" />}
         </div>
         {saved && favorites.failed ? (
@@ -401,37 +396,5 @@ export function Market({ saved = false }: { saved?: boolean }) {
       </section>
       {saved && !search && <Trending />}
     </>
-  );
-}
-export function MarketTabs() {
-  const path = usePathname();
-  const { setSearch, favorites } = useTerminal();
-  return (
-    <nav aria-label="Markets" className="tabs market-tabs">
-      {(
-        [
-          ["/", "All assets", Layers],
-          ["/favorites", "Favorites", Star],
-          ["/portfolio", "Portfolio", Wallet],
-          ["/alerts", "Alerts", Bell],
-        ] as const
-      ).map(([href, label, Icon]) => (
-        <Link
-          key={href}
-          href={href}
-          onClick={() => setSearch("")}
-          aria-current={
-            path === href ||
-            (href === "/portfolio" && path.startsWith("/portfolio/"))
-              ? "page"
-              : undefined
-          }
-        >
-          <Icon size={18} />
-          {label}
-          {href === "/favorites" && <span>{favorites.ids.length}</span>}
-        </Link>
-      ))}
-    </nav>
   );
 }

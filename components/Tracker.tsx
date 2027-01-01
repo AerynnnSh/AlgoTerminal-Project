@@ -12,7 +12,6 @@ import {
 import { percent } from "@/lib/markets";
 import { useTerminal } from "./Terminal";
 import { Icon, Change, Status } from "./MarketUI";
-import { MarketTabs } from "./Market";
 import { PortfolioSource } from "./PortfolioSource";
 
 type Editor =
@@ -172,7 +171,6 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
       </div>
       <section className="panel" id="assets">
         <div className="table-bar">
-          <MarketTabs />
           <Status feed={market} />
         </div>
         {!alerts && <PortfolioSource />}

@@ -5,6 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
+  Layers,
+  Star,
+  Wallet,
+  Bell,
   Github,
   Moon,
   RefreshCw,
@@ -44,6 +48,39 @@ export function useTerminal() {
   const value = useContext(Context);
   if (!value) throw new Error("Missing terminal provider");
   return value;
+}
+
+function MarketTabs() {
+  const path = usePathname();
+  const { setSearch, favorites } = useTerminal();
+  return (
+    <nav aria-label="Markets" className="tabs market-tabs">
+      {(
+        [
+          ["/", "All assets", Layers],
+          ["/favorites", "Favorites", Star],
+          ["/portfolio", "Portfolio", Wallet],
+          ["/alerts", "Alerts", Bell],
+        ] as const
+      ).map(([href, label, Icon]) => (
+        <Link
+          key={href}
+          href={href}
+          onClick={() => setSearch("")}
+          aria-current={
+            path === href ||
+            (href === "/portfolio" && path.startsWith("/portfolio/"))
+              ? "page"
+              : undefined
+          }
+        >
+          <Icon size={18} />
+          {label}
+          {href === "/favorites" && <span>{favorites.ids.length}</span>}
+        </Link>
+      ))}
+    </nav>
+  );
 }
 
 function SearchInput() {
@@ -303,7 +340,9 @@ export function Terminal({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </div>
-        <Overview />
+      </header>
+      <div className="wrap navigation"><MarketTabs /></div>
+      <Overview />
         <div className="wrap">
           {favorites.message && (
             <div className="notice" role="status">
@@ -337,18 +376,37 @@ export function Terminal({ children }: { children: React.ReactNode }) {
             </div>
           )}
         </div>
-      </header>
       <main id="content" className="wrap">
         {children}
       </main>
       <footer className="wrap">
-        <a href="https://www.coingecko.com/en/api">Market data by CoinGecko</a>
-        {configured === false && (
-          <span>Guest mode · GitHub sign-in is not configured</span>
-        )}
-        <a href="https://github.com/AerynnnSh/AlgoTerminal-Project">
-          GitHub repository
-        </a>
+        <div>
+          <Link className="brand" href="/" onClick={() => setSearch("")}>AlgoTerminal</Link>
+          <p>Crypto markets and portfolio tracking.</p>
+          <Status feed={market} />
+          {configured === false && <p>Guest mode · GitHub sign-in is not configured</p>}
+        </div>
+        <div>
+          <strong>Product</strong>
+          <Link href="/" onClick={() => setSearch("")}>All assets</Link>
+          <Link href="/favorites" onClick={() => setSearch("")}>Favorites</Link>
+          <Link href="/portfolio" onClick={() => setSearch("")}>Portfolio</Link>
+          <Link href="/alerts" onClick={() => setSearch("")}>Alerts</Link>
+        </div>
+        <div>
+          <strong>Data</strong>
+          <a href="https://www.coingecko.com/en/api">CoinGecko</a>
+          <a href="https://www.exchangerate-api.com/">ExchangeRate-API</a>
+          <Link href="/portfolio/bitget" onClick={() => setSearch("")}>Bitget Spot</Link>
+        </div>
+        <div>
+          <strong>Project</strong>
+          <a href="https://github.com/AerynnnSh/AlgoTerminal-Project">GitHub repository</a>
+        </div>
+        <div className="legal">
+          <span>© AerynnnSh</span>
+          <span>For informational purposes only. Not financial advice.</span>
+        </div>
       </footer>
     </Context.Provider>
   );
