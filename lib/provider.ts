@@ -17,7 +17,7 @@ import {
 const runtime = globalThis as typeof globalThis & {
   algoMarketCache?: FeedCache;
 };
-const cache = (runtime.algoMarketCache ??= new FeedCache(redisCommand()));
+export const cache = (runtime.algoMarketCache ??= new FeedCache(redisCommand()));
 const base = "https://api.coingecko.com/api/v3";
 const fxUrl = "https://open.er-api.com/v6/latest/USD";
 
