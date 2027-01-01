@@ -117,7 +117,7 @@ export function parseRss(
     if (!el) return "";
     return el.children
       .map((child) =>
-        DomUtils.isTag(child)
+        "name" in child
           ? DomUtils.getOuterHTML(child)
           : DomUtils.textContent(child),
       )
@@ -140,7 +140,7 @@ export function parseRss(
     if (
       !title ||
       !link ||
-      !/\b\d{4}\b/.test(date) ||
+      !/\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}\s+[A-Za-z]{3}\s+\d{4})/.test(date) ||
       !Number.isFinite(published)
     )
       continue;
