@@ -12,7 +12,6 @@ import {
 import { percent } from "@/lib/markets";
 import { useTerminal } from "./Terminal";
 import { Icon, Change, Status } from "./MarketUI";
-import { MarketTabs } from "./Market";
 import { PortfolioSource } from "./PortfolioSource";
 
 type Editor =
@@ -29,7 +28,7 @@ function Summary({ totals: t }: { totals: ReturnType<typeof portfolio> }) {
     <>
       <dl className="valuation">
         <div>
-          <dt>{t.missing ? "Priced value" : "Portfolio value"}</dt>
+          <dt>{t.missing ? "Manual · priced value" : "Manual value"}</dt>
           <dd>{format(t.value)}</dd>
         </div>
         <div>
@@ -148,6 +147,17 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
     (q) => alerts || !book?.holdings.some((h) => h.coinId === q.id),
   );
   const hasMarket = quotes.length > 0;
+  const emptyAlerts = alerts && book && !rows.length;
+  const addButton = (
+    <button
+      className="primary"
+      disabled={!book || busy || !available.length}
+      onClick={() => open({ mode: "new" })}
+    >
+      <Plus size={18} />
+      Add {noun}
+    </button>
+  );
   return (
     <div className="tracker">
       <div className="heading">
@@ -156,26 +166,22 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
           <p>
             {book
               ? favorites.user
-                ? "Synced with your account"
-                : "Saved on this device. Sign in to sync."
+                ? "Synced to account"
+                : "Saved on this device"
               : ""}
           </p>
         </div>
-        <button
-          className="primary"
-          disabled={!book || busy || !available.length}
-          onClick={() => open({ mode: "new" })}
-        >
-          <Plus size={18} />
-          Add {noun}
-        </button>
+        {!emptyAlerts && addButton}
       </div>
       <section className="panel" id="assets">
-        <div className="table-bar">
-          <MarketTabs />
-          <Status feed={market} />
-        </div>
-        {!alerts && <PortfolioSource />}
+        {alerts ? (
+          <div className="table-bar">
+            <h2>Alert rules</h2>
+            <Status feed={market} />
+          </div>
+        ) : (
+          <PortfolioSource />
+        )}
         {!hasMarket && (
           <p className="notice">
             {market.busy
@@ -200,7 +206,11 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
               </p>
             )}
             {!filtered.length ? (
-              <div className="tracker-empty">
+              <div
+                className={
+                  alerts ? "tracker-empty empty-alerts" : "tracker-empty"
+                }
+              >
                 <EmptyIcon size={30} />
                 <h2>
                   {rows.length
@@ -220,6 +230,7 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
                       : "Add a top 100 asset, its amount and your average buy price in USD."}
                   </p>
                 )}
+                {emptyAlerts && addButton}
               </div>
             ) : (
               <ul>
@@ -280,7 +291,11 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
                                 </small>
                               </>
                             ) : (
-                              <strong>
+                              <strong
+                                className={
+                                  row.enabled ? "waiting-rule" : "paused-rule"
+                                }
+                              >
                                 {!row.enabled
                                   ? "Paused"
                                   : current

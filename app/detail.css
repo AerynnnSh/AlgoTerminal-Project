@@ -1,7 +1,5 @@
-.crumbs,
 .asset-title,
 .headline,
-.crumbs a,
 .detail-title,
 .chart-controls,
 .indicators,
@@ -15,17 +13,11 @@
   gap: 12px;
   flex-wrap: wrap;
 }
-.crumbs,
 .detail-title,
 .chart-controls,
 .facts > div {
   justify-content: space-between;
 }
-.crumbs {
-  color: var(--muted);
-  margin-top: -10px;
-}
-.crumbs a,
 .about a,
 .indicators label {
   min-height: 42px;
@@ -45,21 +37,21 @@
 h1 {
   color: var(--ink);
   font-weight: 650;
-  font-size: 25px;
-  letter-spacing: -0.035em;
+  font-size: clamp(30px, 3vw, 46px);
+  letter-spacing: -0.055em;
 }
 .headline {
   gap: 8px;
 }
 .headline strong {
   color: var(--ink);
-  font-size: clamp(26px, 3vw, 40px);
+  font-size: clamp(32px, 4.3vw, 64px);
   font-weight: 620;
   letter-spacing: -0.045em;
   margin-right: 8px;
 }
 .headline .number {
-  font-size: 18px;
+  font-size: 15px;
 }
 .detail-title {
   margin: 14px 0 24px;
@@ -96,14 +88,16 @@ details {
 }
 .ranges button {
   font-weight: 550;
-  min-width: 41px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--pill);
   padding: 0 8px;
   color: var(--muted);
   font-size: 13px;
 }
 .ranges [aria-pressed="true"] {
-  background: var(--soft);
-  color: var(--accent);
+  background: var(--ink);
+  color: var(--panel);
 }
 .indicators label {
   font-size: 13px;
@@ -112,13 +106,13 @@ details {
 .indicators input {
   width: 16px;
   height: 16px;
-  accent-color: var(--ink);
+  accent-color: var(--accent);
 }
 .indicators label:last-child input {
   accent-color: var(--warn);
 }
 .plot {
-  height: 310px;
+  height: 360px;
   margin-bottom: 12px;
 }
 .tip {
@@ -130,7 +124,7 @@ details {
   box-shadow: 0 6px 24px #0a15331a;
 }
 .tip p {
-  font-family: var(--mono);
+  font-family: var(--sans);
   color: var(--ink);
 }
 .simulator label {
@@ -142,7 +136,7 @@ details {
 .simulator input {
   display: block;
   width: 100%;
-  accent-color: var(--accent);
+  accent-color: var(--ink);
   min-height: 42px;
 }
 .chart-caption {
@@ -152,11 +146,11 @@ details {
 }
 .simulator input[type="text"] {
   background: var(--paper);
-  border-radius: 9px;
+  border-radius: var(--control);
   padding: 0 12px;
   margin-top: 5px;
   border: 1px solid var(--line);
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: 16px;
 }
 .facts > div {
@@ -165,7 +159,7 @@ details {
   gap: 4px;
 }
 .facts dd {
-  font-family: var(--mono);
+  font-family: var(--sans);
   letter-spacing: -0.03em;
   font-weight: 550;
 }
@@ -257,5 +251,38 @@ details {
   }
   .chart .segments button {
     min-width: 40px;
+  }
+}
+
+.chart .segments {
+  background: var(--tint);
+}
+.ranges button[aria-pressed="true"]:hover {
+  color: var(--panel);
+}
+.simulator .facts > div:last-child dd {
+  font-size: 22px;
+}
+.simulator input[type="text"] {
+  min-height: 48px;
+}
+.tip {
+  max-width: min(240px, 58vw);
+  overflow-wrap: anywhere;
+}
+.headline {
+  margin-top: 10px;
+}
+.headline > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 540px) {
+  .chart .heading {
+    gap: 4px;
+  }
+  .chart .heading h2 {
+    font-size: 17px;
   }
 }

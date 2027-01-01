@@ -23,7 +23,9 @@ test("formatting distinguishes missing, zero, small and signed values", () => {
   assert.equal(money(null, "USD"), "—");
   assert.equal(money(0, "USD"), "$0.00");
   assert.equal(money(0.00001234, "USD"), "$0.00001234");
-  assert.equal(money(1e-9, "USD"), "$1.000e-9");
+  assert.equal(money(1e-9, "USD"), "< $0.000001");
+  assert.equal(money(-1e-9, "USD"), "> −$0.000001");
+  assert.equal(money(1e-12, "IDR"), "< Rp 0.000001");
   assert.equal(percent(1), "+1.00%");
   assert.equal(percent(-1), "-1.00%");
 });

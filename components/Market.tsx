@@ -1,5 +1,4 @@
 "use client";
-import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import {
@@ -8,11 +7,7 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
-  Flame,
-  Layers,
   Star,
-  Wallet,
-  Bell,
 } from "lucide-react";
 import {
   missing,
@@ -33,6 +28,9 @@ function Trending() {
     refresh,
   );
   const rail = useRef<HTMLDivElement>(null);
+  const quotes = new Map(
+    market.data?.filter((row) => row.price != null).map((row) => [row.id, row]),
+  );
   function move(sign: number) {
     const el = rail.current;
     if (!el) return;
@@ -45,12 +43,11 @@ function Trending() {
     <section aria-label="Trending" className="trending">
       <div className="heading">
         <h2>
-          <Flame size={21} />
           Trending <small>24h change</small>
         </h2>
         {trend.data && (
           <>
-            <Status feed={trend} label="CoinGecko trends" />
+            <Status feed={trend} source="CoinGecko trends" />
             <div className="rail-buttons">
               <button
                 className="icon"
@@ -73,9 +70,7 @@ function Trending() {
       {trend.data ? (
         <div className="rail" ref={rail}>
           {trend.data.map((a) => {
-            const match = market.data?.find(
-              (row) => row.id === a.id && row.price != null,
-            );
+            const match = quotes.get(a.id);
             const quote = match ?? a;
             return (
               <Link
@@ -93,20 +88,25 @@ function Trending() {
                   <em>#{a.position}</em>
                 </div>
                 <div className="quote">
-                  <b className="number">{format(quote.price)}</b>
+                  <b className="number">
+                    {format(quote.price)}
+                    {!match && <sup aria-label="From trending snapshot">*</sup>}
+                  </b>
                   <span title="24h change">
                     <Change value={quote.day} />
                   </span>
                 </div>
-                {!match && (
-                  <small className="quote-source">From trending snapshot</small>
-                )}
               </Link>
             );
           })}
         </div>
       ) : (
         <Waiting feed={trend} label="Trending assets" />
+      )}
+      {trend.data?.some((a) => !quotes.has(a.id)) && (
+        <small className="quote-source">
+          * Price and change from the trending snapshot.
+        </small>
       )}
     </section>
   );
@@ -122,15 +122,15 @@ function Spark({ values }: { values: number[] }) {
         (i ? "L" : "M") +
         ((i * 108) / (values.length - 1)).toFixed(1) +
         "," +
-        (span ? 29 - ((v - min) * 26) / span : 16).toFixed(1),
+        (span ? 21 - ((v - min) * 18) / span : 12).toFixed(1),
     )
     .join("");
   return (
     <svg
       className={values.at(-1)! >= values[0] ? "gain" : "loss"}
-      viewBox="0 0 108 32"
+      viewBox="0 0 108 24"
       width="108"
-      height="32"
+      height="24"
       aria-label="7-day price history"
       role="img"
     >
@@ -138,7 +138,7 @@ function Spark({ values }: { values: number[] }) {
         d={path}
         stroke="currentColor"
         strokeLinejoin="round"
-        strokeWidth="1.5"
+        strokeWidth="1.3"
         fill="none"
       />
     </svg>
@@ -177,14 +177,15 @@ function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
         aria-sort={sort !== key ? "none" : asc ? "ascending" : "descending"}
       >
         <button onClick={() => order(key)}>
-          {columns[key]} <Arrow size={13} />
+          {columns[key]}{" "}
+          <Arrow size={16} strokeWidth={sort === key ? 2.5 : 2} />
         </button>
       </th>
     );
   }
   if (!filtered.length)
     return (
-      <div className="waiting">
+      <div className={saved ? "waiting empty-favorites" : "waiting"}>
         {search.trim() ? (
           <>
             <strong>No matching assets</strong>
@@ -194,9 +195,10 @@ function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
           </>
         ) : saved && !favorites.ids.length ? (
           <>
+            <Star aria-hidden size={30} />
             <strong>No favorites yet</strong>Use the star next to an asset to
             save it here.
-            <Link href="/" className="text-action">
+            <Link href="/" className="browse">
               Browse all assets
             </Link>
           </>
@@ -234,12 +236,13 @@ function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
             </th>
             {heading("rank")}
             <th className="asset">Asset</th>
-            <th className="spark">Last 7 days</th>
             {heading("price")}
             {heading("hour")}
             {heading("day")}
             {heading("week")}
+            <th className="spark">Last 7 days</th>
             {heading("cap")}
+            <th className="volume">Volume 24h</th>
           </tr>
         </thead>
         <tbody>
@@ -265,9 +268,6 @@ function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
                   </span>
                 </Link>
               </td>
-              <td className="spark">
-                <Spark values={a.spark} />
-              </td>
               <td className="price number">{format(a.price)}</td>
               <td className="hour">
                 <Change value={a.hour} />
@@ -285,7 +285,11 @@ function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
               <td className="week">
                 <Change value={a.week} />
               </td>
+              <td className="spark">
+                <Spark values={a.spark} />
+              </td>
               <td className="cap number">{format(a.cap, true)}</td>
+              <td className="volume number">{format(a.volume, true)}</td>
             </tr>
           ))}
         </tbody>
@@ -353,7 +357,7 @@ export function Market({ saved = false }: { saved?: boolean }) {
   const absent = outside.filter((id) => !more.data?.some((a) => a.id === id));
   return (
     <>
-      {saved ? (
+      {saved && (
         <div className="saved-title">
           <h1>Favorites</h1>
           <p>
@@ -364,13 +368,11 @@ export function Market({ saved = false }: { saved?: boolean }) {
             {favorites.ids.length === 1 ? "asset" : "assets"}
           </p>
         </div>
-      ) : (
-        <h1 className="sr-only">Crypto markets</h1>
       )}
       {!saved && !search && <Trending />}
       <section id="assets" className="panel">
         <div className="table-bar">
-          <MarketTabs />
+          <h2>{saved ? "Saved assets" : "Market prices"}</h2>
           {market.data && <Status feed={market} label="Market quotes" />}
         </div>
         {saved && favorites.failed ? (
@@ -401,37 +403,5 @@ export function Market({ saved = false }: { saved?: boolean }) {
       </section>
       {saved && !search && <Trending />}
     </>
-  );
-}
-export function MarketTabs() {
-  const path = usePathname();
-  const { setSearch, favorites } = useTerminal();
-  return (
-    <nav aria-label="Markets" className="tabs market-tabs">
-      {(
-        [
-          ["/", "All assets", Layers],
-          ["/favorites", "Favorites", Star],
-          ["/portfolio", "Portfolio", Wallet],
-          ["/alerts", "Alerts", Bell],
-        ] as const
-      ).map(([href, label, Icon]) => (
-        <Link
-          key={href}
-          href={href}
-          onClick={() => setSearch("")}
-          aria-current={
-            path === href ||
-            (href === "/portfolio" && path.startsWith("/portfolio/"))
-              ? "page"
-              : undefined
-          }
-        >
-          <Icon size={18} />
-          {label}
-          {href === "/favorites" && <span>{favorites.ids.length}</span>}
-        </Link>
-      ))}
-    </nav>
   );
 }

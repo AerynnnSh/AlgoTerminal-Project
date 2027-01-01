@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { compactNumber, missing, type Asset, type Value } from "@/lib/markets";
 import { useEffect } from "react";
 import type { detail } from "@/lib/normalize";
@@ -130,7 +130,7 @@ function Stats({ a }: { a: Info }) {
 }
 
 export function Detail({ id }: { id: string }) {
-  const { format, refresh, setSearch, favorites, market } = useTerminal();
+  const { format, refresh, market } = useTerminal();
   const feed = useFeed<Info>("/api/coin/" + id, refresh);
   const summary = market.data?.find((row) => row.id === id);
   // Use the table snapshot for all quote fields together, never mix its
@@ -146,15 +146,6 @@ export function Detail({ id }: { id: string }) {
   }, [a?.name, a?.symbol]);
   return (
     <>
-      <nav className="crumbs" aria-label="Markets">
-        <Link href="/" onClick={() => setSearch("")}>
-          <ArrowLeft size={16} />
-          All assets
-        </Link>
-        <Link href="/favorites" onClick={() => setSearch("")}>
-          Favorites ({favorites.ids.length})
-        </Link>
-      </nav>
       {a ? (
         <>
           <div className="detail-title">

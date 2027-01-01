@@ -5,14 +5,16 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
+  Layers,
+  Star,
+  Wallet,
+  Bell,
   Github,
   Moon,
   RefreshCw,
   Search,
   Sun,
   X,
-  ChartNoAxesCombined,
-  AudioLines,
 } from "lucide-react";
 import { useFeed, type Resource } from "@/lib/useFeed";
 import { useTracker } from "@/lib/useTracker";
@@ -44,6 +46,39 @@ export function useTerminal() {
   const value = useContext(Context);
   if (!value) throw new Error("Missing terminal provider");
   return value;
+}
+
+function MarketTabs() {
+  const path = usePathname();
+  const { setSearch, favorites } = useTerminal();
+  return (
+    <nav aria-label="Markets" className="tabs market-tabs">
+      {(
+        [
+          ["/", "All assets", Layers],
+          ["/favorites", "Favorites", Star],
+          ["/portfolio", "Portfolio", Wallet],
+          ["/alerts", "Alerts", Bell],
+        ] as const
+      ).map(([href, label, Icon]) => (
+        <Link
+          key={href}
+          href={href}
+          onClick={() => setSearch("")}
+          aria-current={
+            path === href ||
+            (href === "/portfolio" && path.startsWith("/portfolio/"))
+              ? "page"
+              : undefined
+          }
+        >
+          <Icon size={18} />
+          {label}
+          {href === "/favorites" && <span>{favorites.ids.length}</span>}
+        </Link>
+      ))}
+    </nav>
+  );
 }
 
 function SearchInput() {
@@ -110,59 +145,61 @@ function SearchInput() {
 }
 
 function Overview() {
+  const path = usePathname();
   const { format, refresh } = useTerminal();
   const feed = useFeed<NonNullable<ReturnType<typeof globalMarket>>>(
     "/api/market?feed=global",
     refresh,
   );
   const stats = feed.data;
+  if (path !== "/" && path !== "/favorites") return null;
   return (
-    <div className="overview">
-      <div className="wrap stat-bar">
+    <>
+      {path === "/" && <h1 className="wrap markets-title">Crypto markets</h1>}
+      <section aria-label="Global market statistics" className="wrap overview">
         {stats ? (
           <>
-            <dl className="metrics">
-              <div>
-                <dt>
-                  <ChartNoAxesCombined /> Total market cap
-                </dt>
-                <dd>
-                  {format(stats.cap, true)} <Change value={stats.change} />
-                </dd>
+            <div className="market-total">
+              <div className="heading">
+                <h2>Total market cap</h2>
+                <Status feed={feed} />
               </div>
-              <div>
-                <dt>
-                  <AudioLines /> 24h volume
-                </dt>
-                <dd>{format(stats.volume, true)}</dd>
+              <div className="market-value">
+                <strong>{format(stats.cap, true)}</strong>
+                {stats.change != null && (
+                  <span className="change-tag">
+                    <Change value={stats.change} /> 24h
+                  </span>
+                )}
               </div>
-              {(["btc", "eth"] as const).map((key) => (
-                <div key={key}>
-                  <dt>
-                    {stats[key] != null && (
-                      <span
-                        className="ring"
-                        style={{
-                          background:
-                            "conic-gradient(var(--accent) " +
-                            stats[key] +
-                            "%, var(--track) 0)",
-                        }}
-                      />
-                    )}
-                    {key.toUpperCase()} dominance
-                  </dt>
-                  <dd>{percent(stats[key], false)}</dd>
-                </div>
-              ))}
+              <p>
+                24h volume <b>{format(stats.volume, true)}</b>
+              </p>
+            </div>
+            <dl className="dominance">
+              {(["btc", "eth"] as const).map((key) => {
+                const value = stats[key];
+                return (
+                  <div key={key}>
+                    <dt>{key.toUpperCase()} dominance</dt>
+                    <dd>
+                      {percent(value, false)}
+                      {value != null && value >= 0 && value <= 100 && (
+                        <span aria-hidden className="ticks">
+                          <i style={{ width: value + "%" }} />
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                );
+              })}
             </dl>
-            <Status feed={feed} />
           </>
         ) : (
           <Waiting feed={feed} label="Global market statistics" />
         )}
-      </div>
-    </div>
+      </section>
+    </>
   );
 }
 
@@ -303,52 +340,91 @@ export function Terminal({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </div>
-        <Overview />
-        <div className="wrap">
-          {favorites.message && (
-            <div className="notice" role="status">
-              {favorites.message}{" "}
-              {favorites.failed && (
-                <button className="text-action" onClick={favorites.retry}>
-                  Retry
-                </button>
-              )}
-            </div>
-          )}
-          {tracker.message && (
-            <div role="alert" className="notice">
-              {tracker.message}
-              <button className="text-action" onClick={tracker.retry}>
-                Reload list
-              </button>
-            </div>
-          )}
-          {rates.error && (
-            <div className="notice">
-              IDR unavailable. Showing USD.{" "}
-              <Status source="ExchangeRate-API" feed={rates} />
-            </div>
-          )}
-          {currency === "IDR" && rates.data && (
-            <div className="fx">
-              1 USD = {money(rate, "IDR")} ·{" "}
-              <a href="https://www.exchangerate-api.com/">ExchangeRate-API</a> ·{" "}
-              {new Date(rates.data.time).toLocaleDateString("en-GB")}
-            </div>
-          )}
-        </div>
       </header>
+      <div className="wrap navigation">
+        <MarketTabs />
+      </div>
+      <div className="wrap">
+        {favorites.message && (
+          <div className="notice" role="status">
+            {favorites.message}{" "}
+            {favorites.failed && (
+              <button className="text-action" onClick={favorites.retry}>
+                Retry
+              </button>
+            )}
+          </div>
+        )}
+        {tracker.message && (
+          <div role="alert" className="notice">
+            {tracker.message}
+            <button className="text-action" onClick={tracker.retry}>
+              Reload list
+            </button>
+          </div>
+        )}
+        {rates.error && (
+          <div className="notice">
+            IDR unavailable. Showing USD.{" "}
+            <Status source="ExchangeRate-API" feed={rates} />
+          </div>
+        )}
+        {currency === "IDR" && rates.data && (
+          <div className="fx">
+            1 USD = {money(rate, "IDR")} ·{" "}
+            <a href="https://www.exchangerate-api.com/">ExchangeRate-API</a> ·{" "}
+            {new Date(rates.data.time).toLocaleDateString("en-GB")}
+          </div>
+        )}
+      </div>
+      <Overview />
       <main id="content" className="wrap">
         {children}
       </main>
       <footer className="wrap">
-        <a href="https://www.coingecko.com/en/api">Market data by CoinGecko</a>
-        {configured === false && (
-          <span>Guest mode · GitHub sign-in is not configured</span>
-        )}
-        <a href="https://github.com/AerynnnSh/AlgoTerminal-Project">
-          GitHub repository
-        </a>
+        <div>
+          <Link className="brand" href="/" onClick={() => setSearch("")}>
+            AlgoTerminal
+          </Link>
+          <p>Crypto markets and portfolio tracking.</p>
+          <Status feed={market} />
+          {configured === false && (
+            <p>Guest mode · GitHub sign-in is not configured</p>
+          )}
+        </div>
+        <div>
+          <strong>Product</strong>
+          <Link href="/" onClick={() => setSearch("")}>
+            All assets
+          </Link>
+          <Link href="/favorites" onClick={() => setSearch("")}>
+            Favorites
+          </Link>
+          <Link href="/portfolio" onClick={() => setSearch("")}>
+            Portfolio
+          </Link>
+          <Link href="/alerts" onClick={() => setSearch("")}>
+            Alerts
+          </Link>
+        </div>
+        <div>
+          <strong>Data</strong>
+          <a href="https://www.coingecko.com/en/api">CoinGecko</a>
+          <a href="https://www.exchangerate-api.com/">ExchangeRate-API</a>
+          <Link href="/portfolio/bitget" onClick={() => setSearch("")}>
+            Bitget Spot
+          </Link>
+        </div>
+        <div>
+          <strong>Project</strong>
+          <a href="https://github.com/AerynnnSh/AlgoTerminal-Project">
+            GitHub repository
+          </a>
+        </div>
+        <div className="legal">
+          <span>© AerynnnSh</span>
+          <span>For informational purposes only. Not financial advice.</span>
+        </div>
       </footer>
     </Context.Provider>
   );
