@@ -1,0 +1,233 @@
+"use client";
+import Link from "next/link";
+import { useTheme } from "next-themes";
+import { useEffect, useRef, useState } from "react";
+import { heatColor, limits, squarify, type Period } from "@/lib/heatmap";
+import { percent, type Asset } from "@/lib/markets";
+import type { Sector } from "@/lib/sectors";
+import { useFeed } from "@/lib/useFeed";
+import { useTerminal } from "./Terminal";
+import { Change, Icon, Status } from "./MarketUI";
+import { FeedNotice } from "./FeedNotice";
+
+function Tiles({ assets, period }: { assets: Asset[]; period: Period }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const dark = useTheme().resolvedTheme === "dark";
+  const { format } = useTerminal();
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setSize({ width, height });
+    });
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, []);
+  const tiles = squarify(assets.slice(0, 100), size.width, size.height);
+  const limit = limits[period];
+  const legend = [-limit, 0, limit].map(
+    (n) => heatColor(n, period, dark).backgroundColor,
+  );
+  return (
+    <>
+      <div className="tile-map" ref={ref}>
+        {tiles.map(({ asset: a, x, y, width, height }) => {
+          const pct = percent(a[period]);
+          const font = Math.min(
+            44,
+            height * 0.28,
+            (width - 10) / Math.max(a.symbol.length * 0.8, pct.length * 0.52),
+          );
+          return (
+            <Link
+              key={a.id}
+              href={"/coin/" + a.id}
+              prefetch={false}
+              aria-label={
+                a.name +
+                ", " +
+                format(a.cap, true) +
+                " market cap, " +
+                (period === "day" ? "24 hours" : "7 days") +
+                ", " +
+                (a[period] === null ? "change unavailable" : pct)
+              }
+              className="tile"
+              style={{
+                left: x,
+                top: y,
+                width,
+                height,
+                ...heatColor(a[period], period, dark),
+              }}
+            >
+              {font >= 12 && (
+                <span style={{ fontSize: font }}>
+                  {a.symbol}
+                  <small>{pct}</small>
+                </span>
+              )}
+            </Link>
+          );
+        })}
+      </div>
+      <div className="map-caption">
+        <span>
+          {tiles.length} assets sized by market cap · Gray indicates flat or
+          missing change.
+        </span>
+        <div className="scale">
+          −{limit}%{" "}
+          <i
+            style={{
+              background: "linear-gradient(90deg," + legend.join(",") + ")",
+            }}
+          />{" "}
+          +{limit}%
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Rotation({ rows }: { rows: Sector[] }) {
+  const { format } = useTerminal();
+  const ranked = rows.filter((row) => row.change !== null);
+  const peak = Math.max(0, ...ranked.map((row) => Math.abs(row.change!)));
+  return (
+    <>
+      {ranked.length >= 2 && (
+        <div className="rotation-range">
+          {[ranked[0], ranked[ranked.length - 1]].map((row, i) => (
+            <div key={row.id}>
+              <small>{i ? "Weakest" : "Strongest"}</small>
+              <b>{row.name}</b>
+              <Change value={row.change} />
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="sector-row sector-head" aria-hidden>
+        <span>Rank</span>
+        <span>Sector</span>
+        <span>Market cap</span>
+        <span>24h change</span>
+        <span>24h volume</span>
+        <span>Top coins · 24h</span>
+      </div>
+      <ol>
+        {rows.map((r, i) => (
+          <li className="sector-row" key={r.id}>
+            <span className="sector-rank">{i + 1}</span>
+            <strong>{r.name}</strong>
+            <span className="sector-cap">
+              <small>Market cap</small>
+              {format(r.cap, true)}
+            </span>
+            <div className="sector-change">
+              <Change value={r.change} />
+              {r.change !== null && peak > 0 && (
+                <div className="measure" aria-hidden>
+                  <i
+                    style={{
+                      width: (100 * Math.abs(r.change)) / peak + "%",
+                      backgroundColor:
+                        r.change < 0 ? "var(--loss)" : "var(--gain)",
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+            <span className="sector-volume">
+              <small>24h volume</small>
+              {format(r.volume, true)}
+            </span>
+            <div className="leaders-list">
+              {r.leaders.map((coin) => (
+                <Link key={coin.id} href={"/coin/" + coin.id} prefetch={false}>
+                  <Icon asset={coin} />
+                  <b>{coin.symbol}</b>
+                  <Change value={coin.day} />
+                </Link>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+function Sectors() {
+  const { refresh } = useTerminal();
+  const feed = useFeed<Sector[]>("/api/sectors", refresh);
+  return (
+    <section className="rotation">
+      <div className="heading">
+        <h2>Sector rotation</h2>
+        {feed.data && <Status feed={feed} source="CoinGecko categories" />}
+      </div>
+      <p>
+        Ranked by 24h change in total category market cap. Supply changes can
+        affect the ranking independently of prices.
+      </p>
+      <div className="panel">
+        {!feed.data ? (
+          <FeedNotice
+            feed={feed}
+            label="Sector rotation"
+            source="CoinGecko categories"
+          />
+        ) : feed.data.length ? (
+          <Rotation rows={feed.data} />
+        ) : (
+          <div className="waiting">No sectors available.</div>
+        )}
+      </div>
+      <p className="analysis-note">
+        Bars compare absolute moves with the largest sector move. Top coins
+        appear when CoinGecko provides matching quotes.
+      </p>
+    </section>
+  );
+}
+export function Heatmap() {
+  const { market } = useTerminal();
+  const [period, setPeriod] = useState<Period>("day");
+  return (
+    <div className="analytics">
+      <div className="analysis-title map-title">
+        <div>
+          <h1>Market heatmap</h1>
+          <p>
+            Top 100 assets · Tile area shows market cap. Color shows price
+            change.
+          </p>
+        </div>
+        <div role="group" aria-label="Price change period" className="segments">
+          {(["day", "week"] as const).map((key) => (
+            <button
+              key={key}
+              aria-pressed={period === key}
+              onClick={() => setPeriod(key)}
+            >
+              {key === "day" ? "24h" : "7d"} %
+            </button>
+          ))}
+        </div>
+      </div>
+      <section className="panel heat-panel" aria-label="Market cap treemap">
+        {!market.data ? (
+          <FeedNotice feed={market} label="Heatmap" source="CoinGecko" />
+        ) : market.data.some((a) => a.cap !== null && a.cap > 0) ? (
+          <>
+            <Tiles assets={market.data} period={period} />
+            <Status feed={market} />
+          </>
+        ) : (
+          <div className="waiting">No market caps available.</div>
+        )}
+      </section>
+      <Sectors />
+    </div>
+  );
+}
