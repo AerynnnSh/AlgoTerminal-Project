@@ -12,6 +12,7 @@ test("only the matching destination is current, including the Bitget subroute", 
     "/alerts",
     "/funding",
     "/heatmap",
+    "/news",
   ])
     assert.deepEqual(current(path), [path]);
   assert.deepEqual(current("/portfolio/bitget"), ["/portfolio"]);
