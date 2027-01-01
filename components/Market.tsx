@@ -296,13 +296,9 @@ function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
       </table>
       <div className="pagination">
         <span>
-          {filtered.length === 1 ? (
-            "1 asset"
-          ) : (
-            <>
-              {start + 1}–{start + items.length} of {filtered.length} assets
-            </>
-          )}
+          {filtered.length === 1
+            ? "1 asset"
+            : `${start + 1} to ${start + items.length} of ${filtered.length} assets`}
         </span>
         {pages > 1 && (
           <nav aria-label="Pages">

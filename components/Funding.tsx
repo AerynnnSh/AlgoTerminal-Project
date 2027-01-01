@@ -10,7 +10,7 @@ import {
   type Venue,
 } from "@/lib/derivatives";
 import { missing } from "@/lib/markets";
-import { useFeed } from "@/lib/useFeed";
+import { useFeed, type Resource } from "@/lib/useFeed";
 import { useTerminal } from "./Terminal";
 import { Status, Icon, Change, timeLabel } from "./MarketUI";
 import { FeedNotice } from "./FeedNotice";
@@ -95,6 +95,33 @@ function ContractRow({ row: r, cached }: { row: FundingRow; cached: boolean }) {
     </li>
   );
 }
+function VenueNotice({ feed }: { feed: Resource<Snapshot> }) {
+  return (
+    <div className="venue-notice">
+      {feed.venueStatus?.length ? (
+        <ul>
+          {feed.venueStatus.map(({ venue, status }) => (
+            <li key={venue}>
+              {venue} · {status}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>
+          {feed.error === "Offline"
+            ? "Funding request offline"
+            : "Market snapshot unavailable"}
+        </p>
+      )}
+      <p>
+        {feed.updatedAt
+          ? "Last successful update " + timeLabel(feed.updatedAt)
+          : "No successful update yet"}
+      </p>
+    </div>
+  );
+}
+
 export function Funding() {
   const { refresh, search, setSearch } = useTerminal();
   const feed = useFeed<Snapshot>("/api/funding", refresh);
@@ -109,7 +136,11 @@ export function Funding() {
         <h1>Funding and open interest</h1>
         <p>USDT perpetuals for the 40 largest assets by market cap.</p>
         {feed.data && (
-          <Status feed={feed} source={feed.data.venues.join(" + ")} />
+          <>
+            {" "}
+            <Status feed={feed} source={feed.data.venues.join(" + ")} />
+            {feed.error && <VenueNotice feed={feed} />}{" "}
+          </>
         )}
       </div>
       <details className="panel guide">
@@ -142,6 +173,7 @@ export function Funding() {
           <label>
             Sort by{" "}
             <select
+              disabled={!all.length}
               value={sort}
               onChange={(e) => setSort(e.target.value as FundingSort)}
             >
@@ -153,6 +185,7 @@ export function Funding() {
           <label>
             <input
               type="checkbox"
+              disabled={!all.length}
               checked={extreme}
               onChange={(e) => setExtreme(e.target.checked)}
             />{" "}
@@ -160,11 +193,9 @@ export function Funding() {
           </label>
         </div>
         {!feed.data ? (
-          <FeedNotice
-            feed={feed}
-            label="Perpetual data"
-            source="Public exchanges"
-          />
+          <FeedNotice feed={feed} label="Perpetual data" source="Perpetuals">
+            <VenueNotice feed={feed} />
+          </FeedNotice>
         ) : (
           <>
             <p className="quote-stamp">

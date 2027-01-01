@@ -427,3 +427,33 @@
     padding-inline: 6px;
   }
 }
+
+.analytics .waiting button:disabled {
+  background: var(--tint);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+  padding-inline: 16px;
+  opacity: 1;
+}
+.contracts .analysis-controls label:has(:disabled),
+.contracts .analysis-controls :disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.venue-notice {
+  font-size: 13px;
+  color: var(--muted);
+}
+.venue-notice ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: 8px;
+}
+.waiting .venue-notice ul {
+  justify-content: center;
+}
+.tile span {
+  white-space: nowrap;
+}

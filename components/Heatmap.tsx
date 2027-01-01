@@ -35,8 +35,8 @@ function Tiles({ assets, period }: { assets: Asset[]; period: Period }) {
           const pct = percent(a[period]);
           const font = Math.min(
             44,
-            height * 0.28,
-            (width - 10) / Math.max(a.symbol.length * 0.8, pct.length * 0.52),
+            height * 0.26,
+            (width - 16) / Math.max(a.symbol.length, pct.length * 0.6),
           );
           return (
             <Link
@@ -61,7 +61,7 @@ function Tiles({ assets, period }: { assets: Asset[]; period: Period }) {
                 ...heatColor(a[period], period, dark),
               }}
             >
-              {font >= 12 && (
+              {width >= 64 && height >= 54 && font >= 13 && (
                 <span style={{ fontSize: font }}>
                   {a.symbol}
                   <small>{pct}</small>
@@ -73,8 +73,7 @@ function Tiles({ assets, period }: { assets: Asset[]; period: Period }) {
       </div>
       <div className="map-caption">
         <span>
-          {tiles.length} assets sized by market cap · Gray indicates flat or
-          missing change.
+          {`${tiles.length} assets sized by market cap · Gray indicates flat or missing change.`}
         </span>
         <div className="scale">
           −{limit}%{" "}
@@ -113,7 +112,7 @@ function Rotation({ rows }: { rows: Sector[] }) {
         <span>Market cap</span>
         <span>24h change</span>
         <span>24h volume</span>
-        <span>Top coins · 24h</span>
+        <span>Largest coins · 24h price</span>
       </div>
       <ol>
         {rows.map((r, i) => (
@@ -167,8 +166,9 @@ function Sectors() {
         {feed.data && <Status feed={feed} source="CoinGecko categories" />}
       </div>
       <p>
-        Ranked by 24h change in total category market cap. Supply changes can
-        affect the ranking independently of prices.
+        Ranked by 24h change in total category market cap. Supply changes also
+        affect this total. Chips show the largest coins by market cap and their
+        individual 24h price changes.
       </p>
       <div className="panel">
         {!feed.data ? (
@@ -184,8 +184,8 @@ function Sectors() {
         )}
       </div>
       <p className="analysis-note">
-        Bars compare absolute moves with the largest sector move. Top coins
-        appear when CoinGecko provides matching quotes.
+        Bars compare absolute moves with the largest sector move. Coin prices
+        can move in the opposite direction to category market cap.
       </p>
     </section>
   );

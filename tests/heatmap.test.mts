@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { squarify, heatColor } from "../lib/heatmap.ts";
+import { squarify, heatColor, limits } from "../lib/heatmap.ts";
 import { sectors, rankSectors, withLeaders } from "../lib/sectors.ts";
 import { markets } from "../lib/normalize.ts";
 
@@ -66,7 +66,27 @@ test("colors clamp to the selected scale and handle unknown values neutrally", (
   }
 });
 test("sector ranking uses only selected categories, ranks null last and matches leader ids", () => {
-  assert.equal(sectors.size, 14);
+  assert.deepEqual(
+    [...sectors.values()],
+    [
+      "AI",
+      "AI Agents",
+      "DeFi",
+      "RWA",
+      "Memes",
+      "Layer 2",
+      "Layer 1",
+      "Gaming",
+      "DePIN",
+      "Liquid Staking",
+      "DEX",
+      "Perps",
+      "Privacy",
+      "Oracles",
+    ],
+  );
+  assert.equal(sectors.get("decentralized-exchange"), "DEX");
+  assert.equal(sectors.has("stablecoins"), false);
   const rows = rankSectors([
     { id: "unknown" },
     { id: "gaming" },
@@ -90,4 +110,8 @@ test("sector ranking uses only selected categories, ranks null last and matches 
   assert.equal(withLeaders(rows, quotes)[0].leaders[0].symbol, "T");
   assert.equal(rankSectors({}), null);
   assert.deepEqual(rankSectors([]), []);
+});
+
+test("legend and saturation share fixed percentage limits", () => {
+  assert.deepEqual(limits, { day: 10, week: 25 });
 });

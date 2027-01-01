@@ -148,3 +148,31 @@ test("blocked primary falls back per field; shared TTL, 429 and stale sources st
   const cold = await perpetuals(new FeedCache(), assets, request);
   assert.equal(cold.data, null);
 });
+
+test("venue diagnostics expose only safe reasons through cooldown", async () => {
+  const cache = new FeedCache();
+  let calls = 0;
+  const request: typeof fetch = async (url) => {
+    calls++;
+    const status = String(url).includes("binance")
+      ? 451
+      : String(url).includes("okx")
+        ? 429
+        : 502;
+    return new Response("upstream details", { status });
+  };
+  const result = await perpetuals(cache, assets, request);
+  assert.deepEqual(result.venueStatus, [
+    { venue: "Binance", status: "Restricted" },
+    { venue: "OKX", status: "Rate limited" },
+    { venue: "Bitget", status: "Unavailable" },
+  ]);
+  assert.equal(result.updatedAt, null);
+  assert.ok(!JSON.stringify(result).includes("upstream details"));
+  const count = calls;
+  assert.deepEqual(
+    (await perpetuals(cache, assets, request)).venueStatus,
+    result.venueStatus,
+  );
+  assert.equal(calls, count);
+});

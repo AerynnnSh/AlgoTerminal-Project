@@ -1,10 +1,17 @@
-export type Problem = "Rate limited" | "Unavailable" | "No data" | "Offline";
+export type Problem =
+  | "Timeout"
+  | "Restricted"
+  | "Rate limited"
+  | "Unavailable"
+  | "No data"
+  | "Offline";
 export interface Feed<T> {
   data: T | null;
   updatedAt: number | null;
   expiresAt: number;
   error: Problem | null;
   retryAt?: number;
+  venueStatus?: { venue: string; status: Problem | "Available" }[];
 }
 
 export type RedisCommand = (...args: (string | number)[]) => Promise<unknown>;
@@ -104,6 +111,10 @@ export class FeedCache {
                 : Number(after);
             wait =
               Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 60;
+          } else if (r.status === 504) {
+            error = "Timeout";
+          } else if (r.status === 451) {
+            error = "Restricted";
           } else if (r.ok) {
             const data = parse(await r.json());
             if (data != null) {

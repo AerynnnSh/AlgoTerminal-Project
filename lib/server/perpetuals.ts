@@ -186,8 +186,9 @@ async function loadVenue(
 ) {
   const signal = AbortSignal.timeout(5500);
   let limited: Response | undefined;
+  let restricted = false;
   const read: Read = async (path) => {
-    if (limited || signal.aborted) return null;
+    if (limited || restricted || signal.aborted) return null;
     try {
       const r = await request(bases[venue] + path, {
         signal,
@@ -198,6 +199,7 @@ async function loadVenue(
         limited = r;
         return null;
       }
+      if (r.status === 451 || r.status === 403) restricted = true;
       if (!r.ok) return null;
       const json: unknown = await r.json();
       if (venue === "Binance") return json;
@@ -224,7 +226,9 @@ async function loadVenue(
   );
   return useful.length
     ? Response.json(useful)
-    : new Response(null, { status: 502 });
+    : new Response(null, {
+        status: signal.aborted ? 504 : restricted ? 451 : 502,
+      });
 }
 
 export async function perpetuals(
@@ -265,6 +269,10 @@ export async function perpetuals(
     null;
   const retries = relevant.flatMap((f) => (f.retryAt ? [f.retryAt] : []));
   return {
+    venueStatus: feeds.map(({ venue, error }) => ({
+      venue,
+      status: error ?? ("Available" as const),
+    })),
     data: used.length ? { rows, venues: used.map((f) => f.venue) } : null,
     updatedAt: used.length ? Math.min(...used.map((f) => f.updatedAt!)) : null,
     expiresAt: Math.min(...relevant.map((f) => f.expiresAt)),

@@ -5,10 +5,12 @@ export function FeedNotice({
   feed,
   label,
   source,
+  children,
 }: {
   feed: Resource<unknown>;
   label: string;
   source: string;
+  children?: React.ReactNode;
 }) {
   return (
     <div className="waiting" role="status">
@@ -17,9 +19,11 @@ export function FeedNotice({
       ) : (
         <>
           <strong>{label} unavailable</strong>
-          <span>
-            {source} · {feed.error ?? "No data"}
-          </span>
+          {children ?? (
+            <span>
+              {source} · {feed.error ?? "No data"}
+            </span>
+          )}
           {feed.retryAt && (
             <span className="warning">
               Auto-retry at {timeLabel(feed.retryAt)}
@@ -29,6 +33,7 @@ export function FeedNotice({
             type="button"
             className="text-action"
             disabled={!!feed.retryAt}
+            aria-disabled={!!feed.retryAt}
             onClick={feed.retry}
           >
             Try again

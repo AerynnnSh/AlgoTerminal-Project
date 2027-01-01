@@ -98,8 +98,9 @@ export function Status({
           dateTime={new Date(feed.updatedAt).toISOString()}
           title={new Date(feed.updatedAt).toLocaleString()}
         >
-          {label ? "" : "Updated "}
-          {timeLabel(feed.updatedAt)}
+          {label
+            ? timeLabel(feed.updatedAt)
+            : "Updated " + timeLabel(feed.updatedAt)}
         </time>
       )}
       {feed.busy
