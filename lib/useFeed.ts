@@ -5,6 +5,7 @@ import { retain, requestUrl, type Snapshot } from "./freshness";
 
 export interface Resource<T> extends Snapshot<T> {
   busy: boolean;
+  retained: boolean;
   retry: () => void;
 }
 const empty = {
@@ -14,6 +15,7 @@ const empty = {
   expiresAt: 0,
   error: null,
   busy: true,
+  retained: false,
 };
 
 export function useFeed<T>(
@@ -22,7 +24,7 @@ export function useFeed<T>(
   keepPrevious = false,
 ): Resource<T> {
   const [state, setState] = useState<
-    Snapshot<T> & { url: string | null; busy: boolean }
+    Snapshot<T> & { url: string | null; busy: boolean; retained: boolean }
   >({ ...empty, url });
   const [attempt, setAttempt] = useState(0);
   const next = useRef({ key: "", at: 0 });
@@ -71,11 +73,15 @@ export function useFeed<T>(
         };
       }
       if (controller.signal.aborted) return;
-      setState((old) => ({
-        ...retain(old, result, key, keepPrevious),
-        url: key,
-        busy: false,
-      }));
+      setState((old) => {
+        const snapshot = retain(old, result, key, keepPrevious);
+        return {
+          ...snapshot,
+          retained: snapshot.data !== null && snapshot.data !== result.data,
+          url: key,
+          busy: false,
+        };
+      });
       const delay = result.retryAt
         ? Math.max(1000, result.retryAt - Date.now() + 500)
         : result.error
@@ -102,5 +108,11 @@ export function useFeed<T>(
       : keepPrevious
         ? { ...state, error: null, busy: true }
         : empty;
-  return { ...visible, retry: () => setAttempt((n) => n + 1) };
+  function retry() {
+    // Local network failures have no provider deadline. Allow an explicit retry
+    // without waiting for the automatic offline poll.
+    if (visible.error && !visible.retryAt) next.current.at = 0;
+    setAttempt((n) => n + 1);
+  }
+  return { ...visible, retry };
 }

@@ -169,7 +169,7 @@ export function Funding() {
           <>
             <p className="quote-stamp">
               CoinGecko prices ·{" "}
-              {feed.data.pricesCached || feed.error ? "Cached" : "Updated"}{" "}
+              {feed.data.pricesCached || feed.retained ? "Cached" : "Updated"}{" "}
               {timeLabel(feed.data.priceTime)}
             </p>
             {!rows.length ? (
@@ -208,7 +208,7 @@ export function Funding() {
                     <ContractRow
                       key={r.id}
                       row={r}
-                      cached={!!feed.error || feed.busy}
+                      cached={feed.retained || feed.busy}
                     />
                   ))}
                 </ul>

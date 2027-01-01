@@ -1,5 +1,5 @@
 import type { Resource } from "@/lib/useFeed";
-import { Status } from "./MarketUI";
+import { timeLabel } from "./MarketUI";
 
 export function FeedNotice({
   feed,
@@ -17,12 +17,22 @@ export function FeedNotice({
       ) : (
         <>
           <strong>{label} unavailable</strong>
-          <Status feed={feed} source={source} />
+          <span>
+            {source} · {feed.error ?? "No data"}
+          </span>
           {feed.retryAt && (
-            <button className="text-action" onClick={feed.retry}>
-              Try again
-            </button>
+            <span className="warning">
+              Auto-retry at {timeLabel(feed.retryAt)}
+            </span>
           )}
+          <button
+            type="button"
+            className="text-action"
+            disabled={!!feed.retryAt}
+            onClick={feed.retry}
+          >
+            Try again
+          </button>
         </>
       )}
     </div>
