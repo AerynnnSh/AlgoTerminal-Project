@@ -25,7 +25,7 @@ const storageWarning =
   "Local storage unavailable. Favorites only last this visit.";
 
 export function useFavorites() {
-  const [configured, setConfigured] = useState(false);
+  const [configured, setConfigured] = useState<boolean | null>(null);
   const [accountKey, setAccountKey] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState(false);
