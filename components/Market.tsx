@@ -7,7 +7,7 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
-  Flame,
+  Star,
 } from "lucide-react";
 import {
   missing,
@@ -40,7 +40,6 @@ function Trending() {
     <section aria-label="Trending" className="trending">
       <div className="heading">
         <h2>
-          <Flame size={21} />
           Trending <small>24h change</small>
         </h2>
         {trend.data && (
@@ -189,9 +188,10 @@ function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
           </>
         ) : saved && !favorites.ids.length ? (
           <>
+            <Star aria-hidden size={30} />
             <strong>No favorites yet</strong>Use the star next to an asset to
             save it here.
-            <Link href="/" className="text-action">
+            <Link href="/" className="browse">
               Browse all assets
             </Link>
           </>
@@ -235,6 +235,7 @@ function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
             {heading("day")}
             {heading("week")}
             {heading("cap")}
+            <th className="volume">Volume 24h</th>
           </tr>
         </thead>
         <tbody>
@@ -281,6 +282,7 @@ function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
                 <Change value={a.week} />
               </td>
               <td className="cap number">{format(a.cap, true)}</td>
+              <td className="volume number">{format(a.volume, true)}</td>
             </tr>
           ))}
         </tbody>

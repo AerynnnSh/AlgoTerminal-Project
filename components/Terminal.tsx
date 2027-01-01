@@ -15,8 +15,6 @@ import {
   Search,
   Sun,
   X,
-  ChartNoAxesCombined,
-  AudioLines,
 } from "lucide-react";
 import { useFeed, type Resource } from "@/lib/useFeed";
 import { useTracker } from "@/lib/useTracker";
@@ -147,59 +145,54 @@ function SearchInput() {
 }
 
 function Overview() {
+  const path = usePathname();
   const { format, refresh } = useTerminal();
   const feed = useFeed<NonNullable<ReturnType<typeof globalMarket>>>(
     "/api/market?feed=global",
     refresh,
   );
   const stats = feed.data;
+  if (path !== "/" && path !== "/favorites") return null;
   return (
-    <div className="overview">
-      <div className="wrap stat-bar">
-        {stats ? (
-          <>
-            <dl className="metrics">
-              <div>
-                <dt>
-                  <ChartNoAxesCombined /> Total market cap
-                </dt>
-                <dd>
-                  {format(stats.cap, true)} <Change value={stats.change} />
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  <AudioLines /> 24h volume
-                </dt>
-                <dd>{format(stats.volume, true)}</dd>
-              </div>
-              {(["btc", "eth"] as const).map((key) => (
+    <section aria-label="Global market statistics" className="wrap overview">
+      {stats ? (
+        <>
+          <div className="market-total">
+            <div className="heading">
+              <h2>Total market cap</h2>
+              <Status feed={feed} />
+            </div>
+            <div className="market-value">
+              <strong>{format(stats.cap, true)}</strong>
+              {stats.change != null && (
+                <span className="change-tag"><Change value={stats.change} /> 24h</span>
+              )}
+            </div>
+            <p>24h volume <b>{format(stats.volume, true)}</b></p>
+          </div>
+          <dl className="dominance">
+            {(["btc", "eth"] as const).map((key) => {
+              const value = stats[key];
+              return (
                 <div key={key}>
-                  <dt>
-                    {stats[key] != null && (
-                      <span
-                        className="ring"
-                        style={{
-                          background:
-                            "conic-gradient(var(--accent) " +
-                            stats[key] +
-                            "%, var(--track) 0)",
-                        }}
-                      />
+                  <dt>{key.toUpperCase()} dominance</dt>
+                  <dd>
+                    {percent(value, false)}
+                    {value != null && value >= 0 && value <= 100 && (
+                      <span aria-hidden className="ticks">
+                        <i style={{ width: value + "%" }} />
+                      </span>
                     )}
-                    {key.toUpperCase()} dominance
-                  </dt>
-                  <dd>{percent(stats[key], false)}</dd>
+                  </dd>
                 </div>
-              ))}
-            </dl>
-            <Status feed={feed} />
-          </>
-        ) : (
-          <Waiting feed={feed} label="Global market statistics" />
-        )}
-      </div>
-    </div>
+              );
+            })}
+          </dl>
+        </>
+      ) : (
+        <Waiting feed={feed} label="Global market statistics" />
+      )}
+    </section>
   );
 }
 
