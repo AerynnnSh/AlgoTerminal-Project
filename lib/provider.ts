@@ -1,6 +1,7 @@
 import "server-only";
 import { redisCommand } from "./server/redis";
 import { FeedCache, type Feed } from "./cache";
+import { rankSectors, withLeaders } from "./sectors";
 import { ranges } from "./markets";
 import {
   categories,
@@ -17,7 +18,9 @@ import {
 const runtime = globalThis as typeof globalThis & {
   algoMarketCache?: FeedCache;
 };
-const cache = (runtime.algoMarketCache ??= new FeedCache(redisCommand()));
+export const cache = (runtime.algoMarketCache ??= new FeedCache(
+  redisCommand(),
+));
 const base = "https://api.coingecko.com/api/v3";
 const fxUrl = "https://open.er-api.com/v6/latest/USD";
 
@@ -152,4 +155,24 @@ export function reply(feed?: Feed<unknown>) {
     status,
     headers: { "Cache-Control": "no-store" },
   });
+}
+
+export async function sectorRotation() {
+  const feed = await get("/coins/categories", 900, rankSectors);
+  if (!feed.data) return { ...feed, data: null };
+  const ids = [...new Set(feed.data.flatMap((row) => row.ids))].sort();
+  // One public batch for all leaders. Never promote stale/missing quotes to fresh chips.
+  const quotes =
+    ids.length && !feed.error
+      ? await get(
+          "/coins/markets?vs_currency=usd&per_page=50&sparkline=false&ids=" +
+            ids.join(","),
+          900,
+          markets,
+        )
+      : null;
+  return {
+    ...feed,
+    data: withLeaders(feed.data, quotes?.error ? [] : (quotes?.data ?? [])),
+  };
 }
