@@ -1,5 +1,5 @@
-import { accountTag, accountServices } from "@/lib/server/auth";
-import { sameOriginJson } from "@/lib/server/origin";
+import { accountServices } from "@/lib/server/auth";
+import { trackerAccess } from "@/lib/server/trackerAccess";
 import { dashboard } from "@/lib/provider";
 import { changeBook, readBook } from "@/db/tracker";
 import { validAction } from "@/lib/tracker";
@@ -12,11 +12,13 @@ const reply = (status: number, data: unknown = null) =>
 async function handle(request: Request) {
   try {
     const services = accountServices();
-    const userId = services && (await services.auth())?.user?.id;
-    if (!services || !userId) return reply(401);
-    // A tab still displaying an earlier session must reload before it can write.
-    if (request.headers.get("if-match") !== accountTag(userId))
-      return reply(412);
+    const access = await trackerAccess(
+      request,
+      async () => services && (await services.auth())?.user?.id,
+    );
+    if (access.status !== 200) return reply(access.status);
+    if (!services) return reply(401);
+    const { userId } = access;
     if (request.method === "POST") {
       const cmd = await request.json().catch(() => null);
       if (!validAction(cmd)) return reply(400);
@@ -43,6 +45,4 @@ async function handle(request: Request) {
   }
 }
 export const GET = handle;
-export function POST(request: Request) {
-  return sameOriginJson(request) ? handle(request) : reply(403);
-}
+export const POST = handle;

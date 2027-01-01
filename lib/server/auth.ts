@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash } from "node:crypto";
+export { accountTag } from "./trackerAccess";
 import NextAuth from "next-auth";
 import GitHub from "next-auth/providers/github";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
@@ -34,9 +34,4 @@ let services: ReturnType<typeof initialize> | undefined;
 export function accountServices() {
   if (!authConfigured(process.env)) return null;
   return (services ??= initialize());
-}
-// A version tag guards against writing from a tab left open across account changes.
-// It never selects a user or authorizes a request.
-export function accountTag(userId: string) {
-  return '"' + createHash("sha256").update(userId).digest("hex") + '"';
 }

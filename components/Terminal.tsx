@@ -203,11 +203,16 @@ export function Terminal({ children }: { children: React.ReactNode }) {
       localStorage.setItem("astra-unit", code);
     } catch {}
   }
-  const accountLabel = favorites.user
-    ? "Sign out"
-    : configured
-      ? "Sign in"
-      : "Guest";
+  const accountLabel =
+    configured === null
+      ? favorites.failed
+        ? "Unavailable"
+        : "Loading…"
+      : favorites.user
+        ? "Sign out"
+        : configured
+          ? "Sign in"
+          : "Guest";
   return (
     <Context.Provider
       value={{
@@ -281,11 +286,15 @@ export function Terminal({ children }: { children: React.ReactNode }) {
               onClick={favorites.account}
               disabled={!configured || favorites.pending}
               title={
-                !configured
-                  ? "GitHub sign-in is not configured"
-                  : favorites.user
-                    ? "Sign out of GitHub"
-                    : "Sign in with GitHub"
+                configured === null
+                  ? favorites.failed
+                    ? "Account status unavailable"
+                    : "Checking account status"
+                  : !configured
+                    ? "GitHub sign-in is not configured"
+                    : favorites.user
+                      ? "Sign out of GitHub"
+                      : "Sign in with GitHub"
               }
               aria-label={accountLabel + " · GitHub"}
             >
@@ -334,7 +343,7 @@ export function Terminal({ children }: { children: React.ReactNode }) {
       </main>
       <footer className="wrap">
         <a href="https://www.coingecko.com/en/api">Market data by CoinGecko</a>
-        {!configured && (
+        {configured === false && (
           <span>Guest mode · GitHub sign-in is not configured</span>
         )}
         <a href="https://github.com/AerynnnSh/AlgoTerminal-Project">

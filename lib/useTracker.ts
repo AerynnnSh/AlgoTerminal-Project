@@ -22,7 +22,7 @@ async function account(key: string, cmd?: Action): Promise<Book> {
   const res = await fetch("/api/tracker", {
     method: cmd ? "POST" : "GET",
     cache: "no-store",
-    headers: { "Content-Type": "application/json", "If-Match": key },
+    headers: { "Content-Type": "application/json", "X-Account-Key": key },
     body: cmd ? JSON.stringify(cmd) : undefined,
   });
   if (res.status === 401 || res.status === 412)
