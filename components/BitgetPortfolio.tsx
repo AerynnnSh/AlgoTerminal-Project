@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useFormHistory } from "@/lib/useFormHistory";
 import { Eye, EyeOff, Landmark, RefreshCw, X } from "lucide-react";
 import {
   exchangeMessages,
@@ -64,7 +65,14 @@ function ExchangeDialog({
     };
   }, []);
   return (
-    <dialog ref={ref} aria-labelledby="bitget-dialog" onCancel={close}>
+    <dialog
+      ref={ref}
+      aria-labelledby="bitget-dialog"
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+    >
       <form onSubmit={submit} autoComplete="off" method="post">
         <div className="heading">
           <h2 id="bitget-dialog">
@@ -275,7 +283,8 @@ function SpotRows({
 function BitgetAccount({ accountKey }: { accountKey: string }) {
   const { state, setState, issue, setIssue, reload } =
     useSpotSnapshot(accountKey);
-  const [editor, setEditor] = useState<Editor | null>(null);
+  const { editor, active, open, close, finish } =
+    useFormHistory<Editor>("bitget");
   const [busy, setBusy] = useState(false);
   const [until, setUntil] = useState(0);
   const [seconds, setSeconds] = useState(0);
@@ -372,7 +381,7 @@ function BitgetAccount({ accountKey }: { accountKey: string }) {
       );
     } else void mutate(JSON.stringify({ action, id: link?.id }));
     form.reset();
-    setEditor(null);
+    finish();
   }
   const warning = !secure
     ? "insecure"
@@ -416,7 +425,7 @@ function BitgetAccount({ accountKey }: { accountKey: string }) {
           <button
             className="primary"
             disabled={busy || !!warning || seconds > 0}
-            onClick={() => setEditor({ mode: "connect" })}
+            onClick={() => open({ mode: "connect" })}
           >
             {busy
               ? "Checking access…"
@@ -465,7 +474,7 @@ function BitgetAccount({ accountKey }: { accountKey: string }) {
               <button
                 className="loss"
                 disabled={busy || !secure}
-                onClick={() => setEditor({ mode: "disconnect" })}
+                onClick={() => open({ mode: "disconnect" })}
               >
                 Disconnect
               </button>
@@ -477,19 +486,11 @@ function BitgetAccount({ accountKey }: { accountKey: string }) {
               {exchangeMessages[link.lastError]}
             </p>
           )}
-          <SpotRows
-            rows={link.holdings}
-            busy={busy || !secure}
-            open={setEditor}
-          />
+          <SpotRows rows={link.holdings} busy={busy || !secure} open={open} />
         </>
       )}
-      {editor && (
-        <ExchangeDialog
-          editor={editor}
-          close={() => setEditor(null)}
-          submit={submit}
-        />
+      {active && editor && secure && (
+        <ExchangeDialog editor={editor} close={close} submit={submit} />
       )}
     </>
   );

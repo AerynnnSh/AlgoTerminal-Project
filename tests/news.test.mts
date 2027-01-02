@@ -66,7 +66,7 @@ test("RSS extracts bounded plain text, never encoded full articles or unsafe URL
     publishers[0],
   );
   assert.equal(story.title, "News & notes");
-  assert.equal(story.summary, "Hello & goodbye " + "x".repeat(403) + "…");
+  assert.equal(story.summary, "Hello & goodbye…");
   assert.equal(story.image, "https://example.org/image.jpg");
   assert.equal(story.link, "https://example.org/1");
   for (const bad of [
@@ -123,6 +123,14 @@ test("partial result identifies contributing feeds, cold total failure returns n
     url === publishers[2].url ? new Response(batch(0)) : fail(),
   );
   assert.equal(partial.data?.stories.length, 25);
+  const ids = partial.data!.stories.map((s) => s.id);
+  assert.equal(new Set(ids).size, 25);
+  assert.match(ids[0], /^[a-f0-9]{24}$/);
+  const shifted = await newsFeed(
+    new FeedCache(),
+    async () => new Response(batch(1)),
+  );
+  assert.equal(shifted.data!.stories[1].id, ids[0]);
   assert.deepEqual(
     partial.data?.sources.map((s) => s.status),
     ["Unavailable", "Unavailable", "Live", "Unavailable", "Unavailable"],

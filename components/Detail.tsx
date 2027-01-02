@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { CoinBack } from "./CoinLink";
 import dynamic from "next/dynamic";
 import { ExternalLink } from "lucide-react";
 import { compactNumber, missing, type Asset, type Value } from "@/lib/markets";
@@ -146,6 +147,7 @@ export function Detail({ id }: { id: string }) {
   }, [a?.name, a?.symbol]);
   return (
     <>
+      <CoinBack />
       {a ? (
         <>
           <div className="detail-title">
