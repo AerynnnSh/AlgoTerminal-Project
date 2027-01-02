@@ -1,6 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef } from "react";
+
+import { marketView } from "@/lib/views";
+import { updateQuery, useControlParams } from "@/lib/query";
+import { CoinLink } from "./CoinLink";
 import {
   ArrowDown,
   ArrowUp,
@@ -73,10 +77,11 @@ function Trending() {
             const match = quotes.get(a.id);
             const quote = match ?? a;
             return (
-              <Link
+              <CoinLink
+                area="trending"
                 className="trend"
                 key={a.id}
-                href={"/coin/" + a.id}
+                coin={a.id}
                 prefetch={false}
               >
                 <div className="identity">
@@ -96,7 +101,7 @@ function Trending() {
                     <Change value={quote.day} />
                   </span>
                 </div>
-              </Link>
+              </CoinLink>
             );
           })}
         </div>
@@ -155,18 +160,19 @@ const columns: Record<Sort, string> = {
 };
 function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
   const { format, search, setSearch, favorites } = useTerminal();
-  const [sort, setSort] = useState<Sort>("rank");
-  const [asc, setAsc] = useState(true);
-  const [requested, setPage] = useState(1);
+  const { sort, asc, requested } = marketView(useControlParams());
   const filtered = selectAssets(rows, search, sort, asc);
   const { items, pages, page, start } = paginate(filtered, requested);
   function order(key: Sort) {
-    setAsc(key === sort ? !asc : key === "rank");
-    setSort(key);
-    setPage(1);
+    const ascending = key === sort ? !asc : key === "rank";
+    updateQuery({
+      sort: key === "rank" ? null : key,
+      dir: ascending === (key === "rank") ? null : ascending ? "asc" : "desc",
+      page: null,
+    });
   }
   function go(n: number) {
-    setPage(n);
+    updateQuery({ page: n === 1 ? null : String(n) });
     document.getElementById("assets")?.scrollIntoView();
   }
   function heading(key: Sort) {
@@ -253,9 +259,10 @@ function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
               </td>
               <td className="rank">{a.rank ?? missing}</td>
               <td className="asset">
-                <Link
+                <CoinLink
+                  area="table"
                   className="identity"
-                  href={"/coin/" + a.id}
+                  coin={a.id}
                   prefetch={false}
                 >
                   <Icon asset={a} />
@@ -266,7 +273,7 @@ function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
                       <span className="mobile-rank">#{a.rank ?? missing}</span>
                     </small>
                   </span>
-                </Link>
+                </CoinLink>
               </td>
               <td className="price number">{format(a.price)}</td>
               <td className="hour">
@@ -312,6 +319,7 @@ function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
             {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
               <button
                 key={n}
+                aria-label={"Page " + n}
                 aria-current={n === page ? "page" : undefined}
                 onClick={() => go(n)}
               >

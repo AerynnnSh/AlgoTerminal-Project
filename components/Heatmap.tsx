@@ -1,5 +1,8 @@
 "use client";
-import Link from "next/link";
+import { CoinLink } from "./CoinLink";
+import { useSearchParams } from "next/navigation";
+import { heatPeriod } from "@/lib/views";
+import { updateQuery } from "@/lib/query";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 import { heatColor, limits, squarify, type Period } from "@/lib/heatmap";
@@ -39,9 +42,10 @@ function Tiles({ assets, period }: { assets: Asset[]; period: Period }) {
             (width - 16) / Math.max(a.symbol.length, pct.length * 0.6),
           );
           return (
-            <Link
+            <CoinLink
+              area="tile"
               key={a.id}
-              href={"/coin/" + a.id}
+              coin={a.id}
               prefetch={false}
               aria-label={
                 a.name +
@@ -67,7 +71,7 @@ function Tiles({ assets, period }: { assets: Asset[]; period: Period }) {
                   <small>{pct}</small>
                 </span>
               )}
-            </Link>
+            </CoinLink>
           );
         })}
       </div>
@@ -143,11 +147,16 @@ function Rotation({ rows }: { rows: Sector[] }) {
             </span>
             <div className="leaders-list">
               {r.leaders.map((coin) => (
-                <Link key={coin.id} href={"/coin/" + coin.id} prefetch={false}>
+                <CoinLink
+                  area={"sector-" + r.id}
+                  key={coin.id}
+                  coin={coin.id}
+                  prefetch={false}
+                >
                   <Icon asset={coin} />
                   <b>{coin.symbol}</b>
                   <Change value={coin.day} />
-                </Link>
+                </CoinLink>
               ))}
             </div>
           </li>
@@ -192,7 +201,7 @@ function Sectors() {
 }
 export function Heatmap() {
   const { market } = useTerminal();
-  const [period, setPeriod] = useState<Period>("day");
+  const period = heatPeriod(useSearchParams());
   return (
     <div className="analytics">
       <div className="analysis-title map-title">
@@ -208,7 +217,9 @@ export function Heatmap() {
             <button
               key={key}
               aria-pressed={period === key}
-              onClick={() => setPeriod(key)}
+              onClick={() =>
+                updateQuery({ period: key === "week" ? "7d" : null })
+              }
             >
               {key === "day" ? "24h" : "7d"} %
             </button>

@@ -1,12 +1,13 @@
 "use client";
-import Link from "next/link";
-import { useState } from "react";
+import { CoinLink } from "./CoinLink";
+
+import { fundingView } from "@/lib/views";
+import { updateQuery, useControlParams } from "@/lib/query";
 import {
   filterFunding,
   signal,
   severity,
   type FundingRow,
-  type FundingSort,
   type Venue,
 } from "@/lib/derivatives";
 import { missing } from "@/lib/markets";
@@ -31,13 +32,18 @@ function ContractRow({ row: r, cached }: { row: FundingRow; cached: boolean }) {
   const mixed = sources.length > 1;
   return (
     <li className="contract">
-      <Link className="identity" href={"/coin/" + r.id} prefetch={false}>
+      <CoinLink
+        area="funding"
+        className="identity"
+        coin={r.id}
+        prefetch={false}
+      >
         <Icon asset={r} />
         <span>
           <b>{r.name}</b>
           <small>{r.symbol}</small>
         </span>
-      </Link>
+      </CoinLink>
       <div className="contract-price">
         <b>{format(r.price)}</b>
         <Change value={r.day} />
@@ -125,8 +131,8 @@ function VenueNotice({ feed }: { feed: Resource<Snapshot> }) {
 export function Funding() {
   const { refresh, search, setSearch } = useTerminal();
   const feed = useFeed<Snapshot>("/api/funding", refresh);
-  const [sort, setSort] = useState<FundingSort>("cap");
-  const [extreme, setExtreme] = useState(false);
+  const { sort, extreme } = fundingView(useControlParams());
+  const setExtreme = (on: boolean) => updateQuery({ extreme: on ? "1" : null });
   const all = feed.data?.rows ?? [];
   const rows = filterFunding(all, search, sort, extreme);
   const count = all.filter((r) => severity(r.funding) === "EXTREME").length;
@@ -175,7 +181,11 @@ export function Funding() {
             <select
               disabled={!all.length}
               value={sort}
-              onChange={(e) => setSort(e.target.value as FundingSort)}
+              onChange={(e) =>
+                updateQuery({
+                  sort: e.target.value === "cap" ? null : e.target.value,
+                })
+              }
             >
               <option value="cap">Market cap</option>
               <option value="funding">Absolute funding</option>

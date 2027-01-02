@@ -34,3 +34,49 @@ test("reader only accepts known filters and stable publisher-link IDs", () => {
   });
   assert.equal(parse("").article, null);
 });
+
+import {
+  coinOrigin,
+  marketView,
+  fundingView,
+  heatPeriod,
+  assetQuery,
+} from "../lib/views.ts";
+
+test("only allow known internal coin origins and public list controls", () => {
+  for (const path of [
+    "//evil.test",
+    "https://evil.test",
+    "javascript:alert(1)",
+    "/heatmap/../private",
+    "/portfolio",
+    "/favorites#test",
+    "/\\evil.test",
+    null,
+  ])
+    assert.equal(coinOrigin(path), "/");
+  for (const path of [
+    "/?q=bit&sort=price&dir=asc&page=2",
+    "/favorites?sort=day",
+    "/heatmap?period=7d",
+    "/funding?q=btc&sort=oi&extreme=1",
+  ])
+    assert.equal(coinOrigin(path), path);
+  assert.equal(
+    coinOrigin("/heatmap?period=7d&redirect=//example.org"),
+    "/heatmap?period=7d",
+  );
+});
+test("malformed filters, pagination, search and sort fall back safely", () => {
+  const params = new URLSearchParams(
+    "q=<svg>&page=2e3&sort=__proto__&dir=bad&extreme=yes&period=8d",
+  );
+  assert.deepEqual(marketView(params), {
+    sort: "rank",
+    asc: true,
+    requested: 1,
+  });
+  assert.equal(assetQuery(params), "");
+  assert.deepEqual(fundingView(params), { sort: "cap", extreme: false });
+  assert.equal(heatPeriod(params), "day");
+});

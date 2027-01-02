@@ -1,9 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTheme } from "next-themes";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { notifyQuery } from "@/lib/query";
+import {
+  Suspense,
+  useLayoutEffect,
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   CalendarDays,
   ChartNoAxesCombined,
@@ -20,6 +29,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
+import { useTerminalSearch } from "@/lib/useTerminalSearch";
 import { destinations, isActive } from "@/lib/navigation";
 import { useFeed, type Resource } from "@/lib/useFeed";
 import { useTracker } from "@/lib/useTracker";
@@ -41,6 +51,7 @@ interface State {
   favorites: ReturnType<typeof useFavorites>;
   search: string;
   setSearch: (s: string) => void;
+  clearDraft: () => void;
   currency: Currency;
   multiplier: number;
   format: (usd: Value, compact?: boolean) => string;
@@ -64,9 +75,16 @@ const icons = {
   "/calendar": CalendarDays,
 };
 
+// Next Link also changes the query on same-path navigation without popstate.
+function QuerySync() {
+  const params = useSearchParams();
+  useLayoutEffect(notifyQuery, [params]);
+  return null;
+}
+
 function MarketTabs() {
   const path = usePathname();
-  const { setSearch, favorites } = useTerminal();
+  const { clearDraft, favorites } = useTerminal();
   return (
     <nav aria-label="Markets" className="tabs market-tabs">
       {destinations.map(([href, label]) => {
@@ -75,7 +93,7 @@ function MarketTabs() {
           <Link
             key={href}
             href={href}
-            onClick={() => setSearch("")}
+            onClick={clearDraft}
             aria-current={isActive(path, href) ? "page" : undefined}
           >
             <Icon size={18} />
@@ -114,9 +132,10 @@ function SearchInput() {
           path === "/heatmap" ||
           path === "/news" ||
           path === "/calendar"
-        )
-          router.push("/");
-        else document.getElementById("assets")?.scrollIntoView();
+        ) {
+          router.push(search ? "/?" + new URLSearchParams({ q: search }) : "/");
+          setSearch("");
+        } else document.getElementById("assets")?.scrollIntoView();
       }}
     >
       <Search size={18} />
@@ -132,6 +151,7 @@ function SearchInput() {
                 : "Search assets"
         }
         aria-label="Search by name or symbol"
+        maxLength={80}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         onKeyDown={(e) => {
@@ -218,7 +238,7 @@ function Overview() {
 
 export function Terminal({ children }: { children: React.ReactNode }) {
   const [refresh, setRefresh] = useState(0);
-  const [search, setSearch] = useState("");
+  const { search, setSearch, clearDraft } = useTerminalSearch();
   const [choice, setChoice] = useState<Currency>(() => {
     try {
       if (
@@ -271,18 +291,22 @@ export function Terminal({ children }: { children: React.ReactNode }) {
         tracker,
         search,
         setSearch,
+        clearDraft,
         currency,
         multiplier: currency === "IDR" && rate ? rate : 1,
         format,
         refresh,
       }}
     >
+      <Suspense fallback={null}>
+        <QuerySync />
+      </Suspense>
       <a href="#content" className="skip">
         Skip to content
       </a>
       <header>
         <div className="wrap topbar">
-          <Link href="/" className="brand" onClick={() => setSearch("")}>
+          <Link href="/" className="brand" onClick={clearDraft}>
             <svg
               width="36"
               height="36"
@@ -396,7 +420,7 @@ export function Terminal({ children }: { children: React.ReactNode }) {
       </main>
       <footer className="wrap">
         <div>
-          <Link className="brand" href="/" onClick={() => setSearch("")}>
+          <Link className="brand" href="/" onClick={clearDraft}>
             AlgoTerminal
           </Link>
           <p>Crypto markets and portfolio tracking.</p>
@@ -411,7 +435,7 @@ export function Terminal({ children }: { children: React.ReactNode }) {
         <div className="footer-links">
           <strong>Product</strong>
           {destinations.map(([href, label]) => (
-            <Link key={href} href={href} onClick={() => setSearch("")}>
+            <Link key={href} href={href} onClick={clearDraft}>
               {label}
             </Link>
           ))}
