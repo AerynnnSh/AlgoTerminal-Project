@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import {
   byDay,
   countdown,
+  upcoming,
   wibDay,
   wibTime,
   type CalendarEvent,
@@ -94,7 +95,7 @@ export function Calendar() {
     () => feed.data?.filter((event) => all || event.impact === "High") ?? [],
     [feed.data, all],
   );
-  const next = events.find((event) => event.at > now);
+  const next = upcoming(events, now);
   const waiting = !!feed.retryAt && feed.retryAt > now;
   return (
     <section className="calendar" aria-labelledby="calendar-title">
@@ -123,9 +124,7 @@ export function Calendar() {
         </span>{" "}
         {state && feed.updatedAt && (
           <>
-            <span className={state === "Live" ? "live" : "cached"}>
-              {state}
-            </span>{" "}
+            {state === "Cached" && <span className="cached">Cached </span>}
             <time dateTime={new Date(feed.updatedAt).toISOString()}>
               {state === "Live" ? "Updated " : wibDay(feed.updatedAt) + " · "}
               {wibTime(feed.updatedAt)} WIB
@@ -156,56 +155,55 @@ export function Calendar() {
         </div>
       ) : (
         <>
-          <section className="panel next-event" aria-label="Next event">
-            <div>
-              <span>Next event</span>
-              {next ? (
-                <>
-                  <h2>{next.title}</h2>
-                  <p>
-                    {next.currency && (
-                      <>
-                        <span className="event-code">{next.currency}</span>{" "}
-                      </>
-                    )}
-                    <span className="event-impact" data-impact={next.impact}>
-                      {next.impact}
-                      <span className="sr-only"> impact</span>
-                    </span>{" "}
-                    <time dateTime={new Date(next.at).toISOString()}>
-                      {wibDay(next.at)} · {wibTime(next.at)} WIB
-                    </time>
-                  </p>
-                </>
-              ) : (
-                <h2>
-                  {!feed.data.length
-                    ? "No events in this schedule"
-                    : all
-                      ? "No upcoming events in this schedule"
-                      : "No upcoming high-impact events in this schedule"}
-                </h2>
-              )}
-            </div>
-            {next ? (
+          {next ? (
+            <section className="panel next-event" aria-label="Next event">
+              <div>
+                <span>Next event</span>
+                <h2>{next.title}</h2>
+                <p>
+                  {next.currency && (
+                    <>
+                      <span className="event-code">{next.currency}</span>{" "}
+                    </>
+                  )}
+                  <span className="event-impact" data-impact={next.impact}>
+                    {next.impact}
+                    <span className="sr-only"> impact</span>
+                  </span>{" "}
+                  <time dateTime={new Date(next.at).toISOString()}>
+                    {wibDay(next.at)} · {wibTime(next.at)} WIB
+                  </time>
+                </p>
+              </div>
               <div className="event-clock">
                 <span>Starts in</span>
                 <strong role="timer">{countdown(next.at - now)}</strong>
               </div>
-            ) : (
-              !all &&
-              feed.data.length > 0 && (
+            </section>
+          ) : (
+            <div className="panel schedule-empty" role="status">
+              <strong>
+                {!feed.data.length
+                  ? "No events in this schedule"
+                  : all
+                    ? "No upcoming events in this schedule"
+                    : "No upcoming high-impact events in this schedule"}
+              </strong>
+              {!all && feed.data.length > 0 && (
                 <button
                   className="text-action"
                   onClick={() => updateQuery({ impact: "all" })}
                 >
                   Show all impacts
                 </button>
-              )
-            )}
-          </section>
+              )}
+            </div>
+          )}
           {events.length > 0 && (
-            <Schedule events={events} nextAt={next?.at ?? Infinity} />
+            <>
+              {!next && <h2 className="past-title">Past events</h2>}
+              <Schedule events={events} nextAt={next?.at ?? Infinity} />
+            </>
           )}
         </>
       )}

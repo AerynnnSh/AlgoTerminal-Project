@@ -85,6 +85,40 @@ test("Farside USD millions, CoinGlass BTC, same-day estimates, source mismatch a
   assert.equal(parseIbit({ ...sample, latest_date: "2027-01-01" })?.aum, null);
   assert.equal(parseIbit({ flows: [] }), null);
 });
+test("whole BTC rounding cannot trigger a discrepancy, larger differences do", () => {
+  assert.equal(
+    parseIbit({ ...sample, total_etf_btc: 99 })?.inconsistent,
+    false,
+  );
+  assert.equal(parseIbit({ ...sample, total_etf_btc: 98 })?.inconsistent, true);
+  assert.equal(
+    parseIbit({ ...sample, total_etf_btc: null })?.inconsistent,
+    false,
+  );
+});
+test("unconfirmed ETF zeros and missing reports stay distinct from reported zero", () => {
+  const date = sample.latest_date;
+  const snapshot = parseIbit({
+    ...sample,
+    flows: [
+      { date: "2026-12-29", IBIT: 1, perFund: { ORD: 2 } },
+      { date, IBIT: 0, perFund: { IBIT: 0, FBTC: 0, GBTC: null, ARKB: -3 } },
+    ],
+    ibit_tracker_coinglass: [
+      { date, rawBtc: { ibit: 0, ibitStatus: "reported" } },
+    ],
+  })!;
+  assert.deepEqual(
+    snapshot.funds.map((f) => [f.symbol, f.usd]),
+    [
+      ["ARKB", -3000000],
+      ["IBIT", 0],
+      ["ORD", null],
+      ["FBTC", null],
+      ["GBTC", null],
+    ],
+  );
+});
 test("IBIT caches for one hour and does not refresh the timestamp on empty data", async (t) => {
   let now = Date.now();
   t.mock.method(Date, "now", () => now);

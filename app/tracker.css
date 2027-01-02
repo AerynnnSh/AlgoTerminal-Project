@@ -281,8 +281,12 @@
   padding: 14px;
   background: color-mix(in srgb, var(--warn) 8%, var(--panel));
 }
-.tracker dialog[open] {
-  animation: reveal 160ms ease-out;
+.tracker dialog[open],
+.spot dialog[open] {
+  animation: reveal 160ms var(--ease);
+}
+dialog[data-closing] {
+  pointer-events: none;
 }
 @keyframes reveal {
   from {

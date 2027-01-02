@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useFormHistory } from "@/lib/useFormHistory";
+import { wibStamp } from "@/lib/calendar";
 import { Eye, EyeOff, Landmark, RefreshCw, X } from "lucide-react";
 import {
   exchangeMessages,
@@ -452,7 +453,7 @@ function BitgetAccount({ accountKey }: { accountKey: string }) {
                   ? "Cached balances from "
                   : "Last balance sync "}
                 <time dateTime={new Date(link.syncedAt).toISOString()}>
-                  {new Date(link.syncedAt).toLocaleString()}
+                  {wibStamp(new Date(link.syncedAt).getTime())}
                 </time>
               </p>
             </div>
@@ -534,9 +535,11 @@ export function BitgetPortfolio() {
               disabled={!favorites.configured || favorites.pending}
               onClick={favorites.account}
             >
-              {favorites.configured
-                ? "Sign in with GitHub"
-                : "Sign-in unavailable"}
+              {favorites.redirecting
+                ? "Signing in…"
+                : favorites.configured
+                  ? "Sign in with GitHub"
+                  : "Sign-in unavailable"}
             </button>
           </div>
         )}

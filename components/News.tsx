@@ -135,7 +135,7 @@ export function News() {
   }
   function close() {
     if (window.history.state?.newsReader === article) window.history.back();
-    else updateQuery({ article: null });
+    else updateQuery({ article: null }, "replace");
   }
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30000);
@@ -190,9 +190,7 @@ export function News() {
           <h1 id="news-title">News</h1>
           {state && feed.updatedAt && (
             <div role="status" className="status">
-              <span className={state === "Live" ? "live" : "cached"}>
-                {state}
-              </span>{" "}
+              {state === "Cached" && <span className="cached">Cached </span>}
               <time
                 dateTime={new Date(feed.updatedAt).toISOString()}
                 title={new Date(feed.updatedAt).toLocaleString()}

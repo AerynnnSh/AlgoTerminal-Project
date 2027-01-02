@@ -5,7 +5,16 @@ import type { IbitDay, IbitSnapshot } from "@/lib/ibit";
 import { useFeed } from "@/lib/useFeed";
 import { useTerminal } from "./Terminal";
 import { Status } from "./MarketUI";
-import { quantity, ScanNotice } from "./FlowUI";
+import { ScanNotice } from "./FlowUI";
+import { wibStamp } from "@/lib/calendar";
+
+const btcDigits = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+function amount(value: number | null) {
+  return value === null ? "—" : btcDigits.format(value);
+}
 
 const dayLabel = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -23,7 +32,7 @@ function btc(value: number | null, estimated = false) {
   return value === null
     ? "—"
     : (value > 0 ? "+" : "") +
-        quantity(value, 2) +
+        amount(value) +
         " BTC" +
         (estimated ? " est." : "");
 }
@@ -132,7 +141,7 @@ function Activity({ days }: { days: IbitDay[] }) {
               <span className={tone(day.btc)}>
                 <small>BTC flow </small>
                 {day.btc !== null && day.btc > 0 ? "+" : ""}
-                {quantity(day.btc, 2)}
+                {amount(day.btc)}
                 {day.estimated ? " est." : ""}
               </span>
               <span className={tone(day.usd)}>
@@ -141,7 +150,7 @@ function Activity({ days }: { days: IbitDay[] }) {
               </span>
               <span>
                 <small>Held BTC </small>
-                {quantity(day.held, 2)}
+                {amount(day.held)}
                 {day.heldEstimated ? " est." : ""}
               </span>
             </li>
@@ -169,7 +178,13 @@ function Funds({ data }: { data: IbitSnapshot }) {
             className={fund.symbol === "IBIT" ? "spotlight" : ""}
           >
             <dt>{fund.symbol}</dt>
-            <dd className={tone(fund.usd)}>{money(fund.usd)}</dd>
+            <dd className={tone(fund.usd)}>
+              {fund.usd === null ? (
+                <span aria-label="No confirmed report">—</span>
+              ) : (
+                money(fund.usd)
+              )}
+            </dd>
           </div>
         ))}
         <div className="fund-total">
@@ -177,6 +192,12 @@ function Funds({ data }: { data: IbitSnapshot }) {
           <dd className={tone(data.combined)}>{money(data.combined)}</dd>
         </div>
       </dl>
+      {data.funds.some((fund) => fund.usd === null) && (
+        <p className="flow-note">
+          A dash marks a missing report or an unconfirmed zero. The combined
+          total comes from the provider.
+        </p>
+      )}
     </section>
   );
 }
@@ -192,7 +213,7 @@ function Overview({ data }: { data: IbitSnapshot }) {
           <div>
             <p>IBIT holdings · {date(latest.date)}</p>
             <strong>
-              {quantity(latest.held, 2)} <span>BTC</span>
+              {amount(latest.held)} <span>BTC</span>
             </strong>
             <p>
               AUM <b>{format(data.aum, true)}</b> · BTC snapshot{" "}
@@ -254,11 +275,10 @@ export function Ibit() {
     <div className="flows ibit">
       <div className="heading">
         <h1>IBIT tracker</h1>
-        {data && <Status feed={feed} source="btcfundflows" />}
+        {data && <Status feed={feed} source="End of day · btcfundflows" />}
       </div>
       <p className="flow-note">
-        BlackRock iShares Bitcoin Trust ETF · End-of-day reports. Live status
-        refers to the feed refresh. Reports may lag the trading day.
+        BlackRock iShares Bitcoin Trust ETF · Reports may lag the trading day.
       </p>
       {!data ? (
         <div className="panel">
@@ -276,10 +296,7 @@ export function Ibit() {
           btcfundflows.com
         </a>{" "}
         · Farside USD flows · CoinGlass BTC flows · Generated{" "}
-        {data?.generatedAt
-          ? new Date(data.generatedAt).toLocaleString()
-          : "time unavailable"}
-        .{" "}
+        {data?.generatedAt ? wibStamp(data.generatedAt) : "time unavailable"}.{" "}
         {data?.generatedAt &&
         feed.updatedAt &&
         feed.updatedAt - data.generatedAt > 86400000

@@ -87,12 +87,28 @@ export function parseIbit(raw: unknown): IbitSnapshot | null {
     (aligned ? number(feed.btc_price) : null) ?? number(last.btcPrice);
   const price = snapshot !== null && snapshot > 0 ? snapshot : null;
   const total = number(feed.total_etf_btc);
-  const funds = Object.entries(record(last.perFund))
-    .filter(([key]) => /^[A-Z][A-Z0-9.-]{0,11}$/.test(key))
-    .map(([symbol, value]) => ({ symbol, usd: usd(value) }));
-  if (!funds.some((f) => f.symbol === "IBIT"))
-    funds.push({ symbol: "IBIT", usd: days.at(-1)!.usd });
-  funds.sort((a, b) => Math.abs(b.usd ?? 0) - Math.abs(a.usd ?? 0));
+  // A missing ticker can disappear from the last row while reports arrive.
+  const symbols = new Set(["IBIT"]);
+  for (const day of days)
+    for (const symbol of Object.keys(record(history.get(day.date)?.perFund)))
+      if (/^[A-Z][A-Z0-9.-]{0,11}$/.test(symbol)) symbols.add(symbol);
+  const latestBtc = record(tracker.get(latest)?.rawBtc ?? last.rawBtc);
+  const funds = [...symbols].map((symbol) => {
+    const amount =
+      symbol === "IBIT" ? days.at(-1)!.usd : usd(record(last.perFund)[symbol]);
+    // Numeric zero alone cannot establish whether a fund reported. Only IBIT
+    // carries an independent report flag and a corresponding BTC amount.
+    const confirmedZero =
+      symbol === "IBIT" &&
+      latestBtc.ibitStatus === "reported" &&
+      latestBtc.ibit === 0;
+    return { symbol, usd: amount === 0 && !confirmedZero ? null : amount };
+  });
+  funds.sort(
+    (a, b) =>
+      Math.abs(b.usd ?? 0) - Math.abs(a.usd ?? 0) ||
+      Number(a.usd === null) - Number(b.usd === null),
+  );
   const generated =
     typeof feed.generated_at === "string" ? Date.parse(feed.generated_at) : NaN;
   return {
@@ -102,7 +118,8 @@ export function parseIbit(raw: unknown): IbitSnapshot | null {
     combined: usd(last.totalNetFlow),
     generatedAt: Number.isFinite(generated) ? generated : null,
     inconsistent:
-      aligned && total !== null && holdings !== null && total < holdings,
+      // Two independently rounded whole-BTC balances can differ by up to 1 BTC.
+      aligned && total !== null && holdings !== null && holdings - total > 1,
     aum: holdings !== null && price !== null ? holdings * price : null,
     streak: flowStreak(rows),
     net: net15(days),

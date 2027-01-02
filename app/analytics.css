@@ -238,6 +238,24 @@
   line-height: 1.14;
   overflow: hidden;
 }
+.tile-hint {
+  z-index: 3;
+  position: absolute;
+  pointer-events: none;
+  width: max-content;
+  max-width: 232px;
+  background: var(--ink);
+  color: var(--panel);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.tile-hint small {
+  color: inherit;
+  display: block;
+  font-weight: 400;
+}
 .tile small {
   display: block;
   color: inherit;

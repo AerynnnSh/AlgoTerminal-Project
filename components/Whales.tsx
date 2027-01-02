@@ -286,30 +286,52 @@ function Native({ now }: { now: number }) {
           <ChainStatus feed={btc} name="BTC" />
           <ChainStatus feed={eth} name="ETH" />
         </div>
-        {available ? (
+        {available || active ? (
           <>
-            <dl className="flow-metrics">
-              <div>
-                <dt>Left exchanges</dt>
-                <dd>{format(eth.data ? summary.left : null, true)}</dd>
+            {available && (
+              <dl className="flow-metrics">
+                <div>
+                  <dt>Left exchanges</dt>
+                  <dd>{format(eth.data ? summary.left : null, true)}</dd>
+                </div>
+                <div>
+                  <dt>Sent to exchanges</dt>
+                  <dd>{format(eth.data ? summary.sent : null, true)}</dd>
+                </div>
+                <div>
+                  <dt>Largest move</dt>
+                  <dd>{format(summary.largest?.usd ?? null, true)}</dd>
+                </div>
+              </dl>
+            )}
+            {active && !active.data ? (
+              <div className="flow-empty missing-sample" role="status">
+                <strong>
+                  {filter} sample {active.busy ? "loading…" : "unavailable"}
+                </strong>
+                {!active.busy && (
+                  <>
+                    <p>
+                      {filter === "ETH" ? "Blockscout" : "Bitcoin providers"} ·{" "}
+                      {active.error ?? "Unavailable"}. No cached {filter}{" "}
+                      transfers.
+                    </p>
+                    <button
+                      className="text-action"
+                      onClick={() => updateQuery({ chain: null })}
+                    >
+                      {available
+                        ? "Show available transfers"
+                        : "View both sources"}
+                    </button>
+                  </>
+                )}
               </div>
-              <div>
-                <dt>Sent to exchanges</dt>
-                <dd>{format(eth.data ? summary.sent : null, true)}</dd>
-              </div>
-              <div>
-                <dt>Largest move</dt>
-                <dd>{format(summary.largest?.usd ?? null, true)}</dd>
-              </div>
-            </dl>
-            {rows.length ? (
+            ) : rows.length ? (
               <Movements events={rows} now={now} />
             ) : (
               <p className="flow-empty">
-                {active && !active.data
-                  ? filter +
-                    (active.busy ? " sample loading…" : " sample unavailable.")
-                  : "No matching transfers in the available samples."}
+                No matching transfers in the available samples.
               </p>
             )}
           </>

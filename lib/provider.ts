@@ -147,6 +147,16 @@ export async function similar(id: string) {
   };
 }
 
+// A restricted scan or a venue-by-venue timeout report is an availability
+// result. Keep data null and preserve the error and retry deadline. Other
+// gateway failures and rate limits keep their normal HTTP status.
+export function sampleReply(feed: Feed<unknown>) {
+  const venueTimeout = feed.error === "Timeout" && !!feed.venueStatus?.length;
+  if ((feed.error === "Restricted" || venueTimeout) && feed.data === null)
+    return Response.json(feed, { headers: { "Cache-Control": "no-store" } });
+  return reply(feed);
+}
+
 export function reply(feed?: Feed<unknown>) {
   if (!feed)
     return Response.json({ error: "Invalid request" }, { status: 400 });
