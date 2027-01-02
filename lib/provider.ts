@@ -45,6 +45,10 @@ function get<T>(
 const marketPath =
   "/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=true&price_change_percentage=1h,24h,7d";
 
+export function marketSnapshot() {
+  return get(marketPath, 120, markets);
+}
+
 export function dashboard(feed: string, ids: string | null) {
   switch (feed) {
     case "global":
@@ -54,11 +58,8 @@ export function dashboard(feed: string, ids: string | null) {
     case "fx":
       return get(fxUrl, 900, fx);
     case "market": {
-      if (
-        ids !== null &&
-        (ids.split(",").length > 100 || !ids.split(",").every(validId))
-      )
-        return;
+      if (ids === null) return marketSnapshot();
+      if (ids.split(",").length > 100 || !ids.split(",").every(validId)) return;
       return get(
         marketPath +
           (ids ? "&ids=" + [...new Set(ids.split(","))].sort().join(",") : ""),
