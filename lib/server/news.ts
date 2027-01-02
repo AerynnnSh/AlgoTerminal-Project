@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { DomUtils, Parser, parseDocument } from "htmlparser2";
 import type { Feed, FeedCache } from "../cache.ts";
 import type { NewsSnapshot, Story } from "../news.ts";
@@ -72,12 +73,10 @@ function plain(value: string, limit: number) {
     },
   }).end(value);
   const chars = Array.from(result.replace(/[\p{Cc}\p{Cf}\s]+/gu, " ").trim());
-  return chars.length > limit
-    ? chars
-        .slice(0, limit - 1)
-        .join("")
-        .trimEnd() + "…"
-    : chars.join("");
+  if (chars.length <= limit) return chars.join("");
+  const prefix = chars.slice(0, limit - 1).join("");
+  const whole = chars[limit - 1] === " " ? prefix : prefix.replace(/\S+$/u, "");
+  return whole.trimEnd().replace(/[.,;:…]+$/u, "") + "…";
 }
 
 // Prefer publisher language tags. For untagged items reject only strong signals.
@@ -225,7 +224,7 @@ export async function newsFeed(
   const feeds = await Promise.all(
     publishers.map((publisher) =>
       cache.read<Story[]>(
-        "news:" + publisher.name,
+        "news:v2:" + publisher.name,
         900,
         () => loadRss(publisher, request),
         (raw) => (Array.isArray(raw) && raw.length ? raw : null),
@@ -233,7 +232,13 @@ export async function newsFeed(
       ),
     ),
   );
-  const stories = latestStories(feeds.flatMap((feed) => feed.data ?? []));
+  // Link identity survives a change in rank or headline. Never route to a query-supplied link.
+  const stories = latestStories(feeds.flatMap((feed) => feed.data ?? [])).map(
+    (story) => ({
+      ...story,
+      id: createHash("sha256").update(story.link).digest("hex").slice(0, 24),
+    }),
+  );
   const sources: NewsSnapshot["sources"] = feeds.map((feed, i) => ({
     name: publishers[i].name,
     count: stories.filter((item) => item.source === publishers[i].name).length,

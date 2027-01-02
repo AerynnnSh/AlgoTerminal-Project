@@ -92,7 +92,7 @@ export function Status({
       {state && (!label || state === "Cached") && (
         <span className={state === "Cached" ? "cached" : "live"}>{state}</span>
       )}
-      {label ?? source}
+      {" " + (label ?? source) + " "}
       {feed.updatedAt && (
         <time
           dateTime={new Date(feed.updatedAt).toISOString()}
@@ -107,6 +107,7 @@ export function Status({
         ? " Updating…"
         : feed.error && (
             <>
+              {" "}
               <span className="warning">
                 {feed.error}
                 {feed.retryAt

@@ -2,7 +2,7 @@
 // supplied as a parameter. Next.js syncs these writes with useSearchParams.
 export function updateQuery(
   changes: Record<string, string | null>,
-  push = false,
+  entry?: Record<string, unknown>,
 ) {
   const url = new URL(window.location.href);
   for (const [name, value] of Object.entries(changes)) {
@@ -10,6 +10,6 @@ export function updateQuery(
     else url.searchParams.set(name, value);
   }
   if (url.href === window.location.href) return;
-  if (push) window.history.pushState(null, "", url);
+  if (entry) window.history.pushState(entry, "", url);
   else window.history.replaceState(null, "", url);
 }

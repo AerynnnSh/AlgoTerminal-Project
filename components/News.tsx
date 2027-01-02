@@ -1,11 +1,13 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
+import { updateQuery } from "@/lib/query";
 import Image from "next/image";
 import { ArrowLeft, ArrowUpRight, Newspaper } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   categories,
-  type Category,
+  newsSelection,
   type NewsSnapshot,
   type Story,
 } from "@/lib/news";
@@ -117,28 +119,58 @@ function Reader({
 export function News() {
   const { refresh } = useTerminal();
   const feed = useFeed<NewsSnapshot>("/api/news", refresh);
-  const [category, setCategory] = useState<Category | "All">("All");
-  const [selected, select] = useState<Story | null>(null);
+  const { category, article } = newsSelection(useSearchParams());
   const [now, setNow] = useState(() => Date.now());
-  const origin = useRef<{ index: number; scroll: number } | null>(null);
+  const data = feed.data;
+  const selected = data?.stories.find((story) => story.id === article);
   const grid = useRef<HTMLDivElement>(null);
+  const origin = useRef<{ id: string; scroll: number } | null>(null);
 
+  function setCategory(label: string) {
+    updateQuery({ category: label === "All" ? null : label });
+  }
+  function close() {
+    if (window.history.state?.newsReader === article) window.history.back();
+    else updateQuery({ article: null });
+  }
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(timer);
   }, []);
   useLayoutEffect(() => {
-    if (selected || !origin.current) return;
-    const { index, scroll } = origin.current;
-    const cards = grid.current?.querySelectorAll("button");
-    cards?.[index]?.focus({ preventScroll: true });
+    if (article) {
+      // A popstate Forward can reopen the same story after the list was reordered.
+      if (!origin.current)
+        origin.current = { id: article, scroll: window.scrollY };
+      return;
+    }
+    if (!origin.current || !grid.current) return;
+    const { id, scroll } = origin.current;
+    const card = Array.from(grid.current.querySelectorAll("button")).find(
+      (button) => button.dataset.article === id,
+    );
+    card?.focus({ preventScroll: true });
     window.scrollTo(0, scroll);
+    if (
+      card &&
+      (card.getBoundingClientRect().top < 100 ||
+        card.getBoundingClientRect().bottom > innerHeight)
+    )
+      card.scrollIntoView({ block: "center" });
     origin.current = null;
-  }, [selected]);
-  if (selected)
-    return <Reader story={selected} now={now} close={() => select(null)} />;
+  }, [article, data]);
+  if (selected) return <Reader story={selected} now={now} close={close} />;
+  if (article && data)
+    return (
+      <div className="waiting" role="status">
+        <strong>Article no longer available</strong>
+        <p>This story is outside the current news feed.</p>
+        <button className="text-action" onClick={close}>
+          <ArrowLeft size={17} /> All news
+        </button>
+      </div>
+    );
 
-  const data = feed.data;
   const state = freshness(feed, feed.busy, now);
   const stories =
     data?.stories.filter(
@@ -158,8 +190,8 @@ export function News() {
                 dateTime={new Date(feed.updatedAt).toISOString()}
                 title={new Date(feed.updatedAt).toLocaleString()}
               >
-                {state === "Live" ? "Updated " : ""}
-                {timeLabel(feed.updatedAt)}
+                {(state === "Live" ? "Updated " : "") +
+                  timeLabel(feed.updatedAt)}
               </time>
             </div>
           )}
@@ -178,10 +210,10 @@ export function News() {
       </div>
       {data && (
         <div className="news-sources">
-          <span>Sources</span>
+          <span>Sources </span>
           {data.sources.map(({ name, status, count, updatedAt }) => (
             <span className={count ? "" : "news-missing"} key={name}>
-              {name}
+              {" " + name}
               {!count ? (
                 status === "Unavailable" ? (
                   " (unavailable)"
@@ -226,12 +258,15 @@ export function News() {
       ) : (
         <>
           <span role="status" className="sr-only">
-            {stories.length} stories in {category}
+            {stories.length +
+              (stories.length === 1 ? " story in " : " stories in ") +
+              category}
           </span>
           <div className="news-grid" ref={grid}>
-            {stories.map((story, index) => (
+            {stories.map((story) => (
               <button
-                key={story.link}
+                key={story.id}
+                data-article={story.id}
                 className="news-card"
                 aria-label={
                   story.title +
@@ -241,17 +276,18 @@ export function News() {
                   age(story.published, now)
                 }
                 onClick={() => {
-                  origin.current = { index, scroll: window.scrollY };
-                  select(story);
+                  origin.current = { id: story.id, scroll: window.scrollY };
+                  updateQuery({ article: story.id }, { newsReader: story.id });
                 }}
               >
                 <Picture key={story.image} src={story.image} />
                 <span className="news-copy">
                   <Byline story={story} now={now} />
                   <strong className="news-headline">{story.title}</strong>
-                  {story.summary && (
-                    <span className="news-summary">{story.summary}</span>
-                  )}
+                  <span className="news-summary">
+                    {story.summary ||
+                      "No summary provided by " + story.source + "."}
+                  </span>
                 </span>
               </button>
             ))}
