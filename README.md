@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-36599D?style=flat" alt="MIT License"></a>
 </p>
 
-<p align="center"><strong>10 views</strong> ? Top 100 assets ? USD / IDR ? Guest mode</p>
+<p align="center"><strong>10 views</strong> | Top 100 assets | USD / IDR | Guest mode</p>
 
 <p align="center">
   <img src="docs/screenshots/markets-desktop.png" width="100%" alt="Markets in light mode with total market cap, BTC and ETH dominance, trending coins and seven-day price charts">
