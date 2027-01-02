@@ -1,0 +1,258 @@
+.ibit-balance,
+.bar-range,
+.bar-legend,
+.chart-reading,
+.ibit-funds dl > div {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.ibit-balance,
+.ibit-chart,
+.ibit-log,
+.ibit-funds {
+  padding: var(--pad);
+}
+.ibit-balance p,
+.ibit-chart p,
+.chart-reading,
+.bar-axis,
+.bar-range,
+.bar-legend,
+.log-labels,
+.ibit-log small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ibit-balance b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ibit-balance strong {
+  display: block;
+  font-size: clamp(32px, 4vw, 54px);
+  font-weight: 620;
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+  margin: 5px 0;
+}
+.ibit-balance strong span {
+  font-size: 0.55em;
+  letter-spacing: -0.02em;
+  color: var(--muted);
+}
+.ibit-streak {
+  text-align: right;
+}
+.ibit-streak strong {
+  font-size: clamp(20px, 2.2vw, 28px);
+}
+.ibit-overview .flow-metrics {
+  grid-template-columns: 1fr 1fr;
+}
+.ibit-overview .flow-metrics div {
+  grid-column: auto;
+}
+.ibit-overview .flow-metrics dd + dd {
+  font: inherit;
+  color: var(--muted);
+  letter-spacing: normal;
+}
+.ibit-overview .flow-warning {
+  border-top: 1px solid var(--line);
+}
+.ibit-chart,
+.ibit-columns {
+  margin-top: 20px;
+}
+.chart-reading {
+  justify-content: flex-start;
+  min-height: 42px;
+}
+.chart-reading strong {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
+.bar-field {
+  --height: clamp(170px, 17vw, 230px);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+.bar-axis {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  justify-content: space-between;
+  font-size: 12px;
+  line-height: 1;
+  height: var(--height);
+}
+.ibit-bars {
+  height: var(--height);
+  display: flex;
+  background: linear-gradient(to bottom, var(--line) 1px, transparent 1px) 0 0 /
+    100% 25%;
+  position: relative;
+  border-bottom: 1px solid var(--line);
+}
+.ibit-bars:before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  height: 1px;
+  background: var(--track);
+}
+.ibit-bars button {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  border-radius: 4px;
+}
+.ibit-bars button:is(:hover, [aria-pressed="true"]) {
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--track);
+}
+.ibit-bars i {
+  position: absolute;
+  left: 15%;
+  width: 70%;
+  background: currentColor;
+  border-radius: 3px;
+  min-height: 2px;
+}
+.ibit-bars i:not([class="gain"], [class="loss"]) {
+  min-height: 1px;
+  color: var(--track);
+}
+.bar-range {
+  margin-top: 9px;
+}
+.bar-legend {
+  justify-content: center;
+  margin-top: 14px;
+}
+.bar-legend span:not(:last-child):before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.ibit-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(300px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.ibit-log li,
+.log-labels {
+  display: grid;
+  grid-template-columns: 1.2fr repeat(3, 1fr);
+  gap: 6px;
+  text-align: right;
+  padding: 13px 0;
+}
+.ibit-log li {
+  border-top: 1px solid var(--line);
+}
+.ibit-log li time,
+.log-labels span:first-child {
+  text-align: left;
+}
+.ibit-log small {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.ibit-funds dl > div {
+  padding: 11px 0;
+}
+.ibit-funds dd {
+  font-weight: 600;
+}
+.ibit-funds dl > .spotlight {
+  background: var(--soft);
+  padding-inline: 10px;
+  margin-inline: -10px;
+  border-radius: 10px;
+  font-weight: 650;
+}
+.fund-total {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  font-weight: 600;
+}
+.ibit .ibit-sources {
+  margin: 18px 4px;
+}
+.ibit-sources a {
+  text-decoration: underline;
+}
+@media (max-width: 940px) {
+  .ibit-columns {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 680px) {
+  .ibit-balance {
+    gap: 16px;
+  }
+  .ibit-streak {
+    text-align: left;
+  }
+  .ibit-overview .flow-metrics {
+    gap: 10px;
+  }
+  .ibit-overview .flow-metrics dd {
+    font-size: clamp(17px, 4.5vw, 22px);
+  }
+  .ibit-overview .flow-metrics dd + dd {
+    font-size: 12px;
+  }
+  .ibit-log .log-labels {
+    display: none;
+  }
+  .ibit-log h2 {
+    margin-bottom: 12px;
+  }
+  .ibit-log li {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    font-size: 13px;
+    text-align: left;
+  }
+  .ibit-log time {
+    grid-column: 1/-1;
+    font-weight: 600;
+  }
+  .ibit-log small {
+    display: block;
+    position: static;
+    clip-path: none;
+    width: auto;
+    height: auto;
+    font-size: 12px;
+  }
+  .bar-field {
+    gap: 4px;
+  }
+  .bar-axis {
+    font-size: 10px;
+  }
+  .chart-reading {
+    gap: 4px 12px;
+    margin-top: 8px;
+  }
+  .bar-legend {
+    gap: 6px 10px;
+    font-size: 12px;
+  }
+}
