@@ -1,5 +1,5 @@
 import type { BtcSource, Transfer } from "../transfers.ts";
-import { object } from "./blockscout.ts";
+import { object } from "./ethereum.ts";
 
 const txid = /^[a-f0-9]{64}$/i;
 const address =

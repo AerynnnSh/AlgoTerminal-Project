@@ -1,29 +1,36 @@
 import type { FeedCache, Feed } from "../cache.ts";
 import type { Chain, Transfer, TransferSample } from "../transfers.ts";
 import { recent, ethHash } from "../whales.ts";
-import { numeric, party, scanPages, failedScan } from "./blockscout.ts";
+import {
+  address,
+  quantity,
+  object,
+  reader,
+  failure,
+  wallets,
+} from "./ethereum.ts";
 import { bitcoinRace } from "./bitcoin.ts";
 
 export function ethereumTransfer(
-  row: Record<string, unknown>,
+  value: unknown,
   price: number,
+  at: number,
 ): Transfer | null {
-  const from = party(row.from),
-    to = party(row.to);
-  const hash = row.hash;
-  const at =
-    typeof row.timestamp === "string" ? Date.parse(row.timestamp) : NaN;
-  const amount = numeric(row.value) / 1e18;
-  const usd = amount * price;
+  const tx = object(value),
+    from = address(tx.from),
+    to = address(tx.to);
+  const hash = tx.hash;
+  const amount = quantity(tx.value) / 1e18,
+    usd = amount * price;
   if (
-    row.status !== "ok" ||
     !from ||
     !to ||
+    from === to ||
     typeof hash !== "string" ||
     !ethHash.test(hash) ||
-    !Number.isFinite(at) ||
     !Number.isFinite(usd) ||
-    usd <= 1000000
+    usd <= 1000000 ||
+    !Number.isSafeInteger(at)
   )
     return null;
   return {
@@ -33,29 +40,45 @@ export function ethereumTransfer(
     at,
     amount,
     usd,
-    from: from.address,
-    to: to.address,
-    fromExchange: from.exchange,
-    toExchange: to.exchange,
-    source: "Blockscout",
+    from,
+    to,
+    fromExchange: wallets.get(from) ?? null,
+    toExchange: wallets.get(to) ?? null,
+    source: "dRPC",
   };
 }
 
 async function sampleEth(price: number, request: typeof fetch) {
   const events: Transfer[] = [];
-  const { pages, status } = await scanPages(
-    "transactions?filter=validated",
-    8,
-    AbortSignal.timeout(24000),
-    (row) => {
-      const event = ethereumTransfer(row, price);
-      if (event) events.push(event);
-    },
-    request,
-  );
-  return !pages
-    ? failedScan(status)
-    : { events, pages, partial: status !== 200 };
+  const { head, block, rpc } = reader(request, 26000);
+  const blocks = 16;
+  let scanned = 0;
+  try {
+    const end = await head();
+    for (let i = 0; i < blocks; i++) {
+      const { at, hash, transactions } = await block(end - i, true);
+      if (!Array.isArray(transactions)) throw Error();
+      scanned += transactions.length;
+      for (const tx of transactions) {
+        if (object(tx).blockHash !== hash) throw Error();
+        const event = ethereumTransfer(tx, price, at);
+        if (!event) continue;
+        const receipt = object(
+          await rpc("eth_getTransactionReceipt", event.hash),
+        );
+        if (
+          receipt.blockHash !== hash ||
+          receipt.transactionHash !== event.hash ||
+          (receipt.status !== "0x0" && receipt.status !== "0x1")
+        )
+          throw Error();
+        if (receipt.status === "0x1") events.push(event);
+      }
+    }
+    return { events, blocks, transactions: scanned, partial: false };
+  } catch (error) {
+    return failure(error);
+  }
 }
 
 type Prices = Feed<{ id: string; price: number | null }[]>;
@@ -66,7 +89,7 @@ export async function transferFeed(
   request: typeof fetch = fetch,
 ) {
   const feed = await cache.read<TransferSample>(
-    "large:" + chain,
+    chain === "ETH" ? "large:ETH:rpc1" : "large:BTC",
     600,
     async () => {
       const market = await quotes();
@@ -93,7 +116,7 @@ export async function transferFeed(
       });
     },
     (raw) => raw as TransferSample,
-    "large-" + chain,
+    chain === "ETH" ? "ethereum-rpc" : "large-BTC",
     {
       failureSeconds: 60,
       leaseSeconds: 40,

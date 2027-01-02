@@ -22,16 +22,11 @@ const btc = {
 };
 const eth = {
   hash: "0x" + txid,
-  status: "ok",
-  value: "500000000000000000000",
-  timestamp: new Date().toISOString(),
-  from: {
-    hash: "0x" + "2".repeat(40),
-    public_tags: [{ display_name: "Binance 14" }],
-  },
-  to: { hash: "0x" + "e".repeat(40), name: "Kraken" },
+  blockHash: "0x" + "a".repeat(64),
+  value: "0x" + BigInt("500000000000000000000").toString(16),
+  from: "0x28c6c06298d514db089934071355e5743bf21d60",
+  to: "0x" + "e".repeat(40),
 };
-
 test("native transfers strictly above $1M, total BTC outputs and largest endpoints", () => {
   const transfer = bitcoinTransfer(btc, 51000, "blockchain.info", 1234)!;
   assert.equal(transfer.from, b);
@@ -42,15 +37,19 @@ test("native transfers strictly above $1M, total BTC outputs and largest endpoin
     bitcoinTransfer({ ...btc, inputs: [{}] }, 51000, "blockchain.info", 1234),
     null,
   );
-  assert.equal(ethereumTransfer(eth, 2000), null);
-  assert.equal(ethereumTransfer({ ...eth, status: "error" }, 3000), null);
-  assert.equal(
-    ethereumTransfer({ ...eth, to: { hash: "0x" + "0".repeat(40) } }, 3000),
+  assert.equal(ethereumTransfer(eth, 2000, 1000), null);
+  for (const to of [
+    eth.from,
+    eth.from.toUpperCase(),
+    "0x" + "0".repeat(40),
     null,
-  );
+    "invalid",
+  ]) {
+    assert.equal(ethereumTransfer({ ...eth, to }, 3000, 1000), null);
+  }
 });
 test("directions use exchange tags only and exclude inter-exchange movements from net sides", () => {
-  const left = ethereumTransfer(eth, 2100)!;
+  const left = ethereumTransfer(eth, 2100, 1000)!;
   const sent = { ...left, fromExchange: null, toExchange: "OKX", usd: 1200000 };
   const both = { ...left, toExchange: "OKX" };
   const neither = { ...sent, toExchange: null };
@@ -87,7 +86,7 @@ test("BTC race ignores broken providers and keeps winning source", async () => {
   assert.equal(result.btcSource, "blockchain.info");
   assert.equal(result.events.length, 1);
 });
-test("ETH scans eight pages and remains available on BTC failure", async () => {
+test("ETH checks successful receipts, deduplicates and remains available on BTC failure", async () => {
   const cache = new FeedCache();
   const quotes = async () => ({
     updatedAt: Date.now(),
@@ -99,10 +98,26 @@ test("ETH scans eight pages and remains available on BTC failure", async () => {
     ],
   });
   let count = 0;
-  const feed = await transferFeed(cache, "ETH", quotes, async () =>
-    Response.json({ items: [eth], next_page_params: { index: ++count } }),
-  );
-  assert.equal(count, 8);
+  const reverted = { ...eth, hash: "0x" + "c".repeat(64) };
+  const feed = await transferFeed(cache, "ETH", quotes, async (_, init) => {
+    const { method, params } = JSON.parse(String(init?.body));
+    const result =
+      method === "eth_getTransactionReceipt"
+        ? {
+            transactionHash: params[0],
+            blockHash: eth.blockHash,
+            status: params[0] === eth.hash ? "0x1" : "0x0",
+          }
+        : {
+            number: params[0] === "latest" ? "0x999" : params[0],
+            timestamp: "0x" + Math.floor(Date.now() / 1000).toString(16),
+            hash: eth.blockHash,
+            transactions: params[1] && ++count === 1 ? [eth, reverted] : [],
+          };
+    return Response.json({ id: 1, jsonrpc: "2.0", result });
+  });
+  assert.equal(count, 16);
+  assert.equal(feed.data?.events[0].hash, eth.hash);
   assert.equal(feed.data?.events.length, 1);
   const failed = await transferFeed(
     cache,

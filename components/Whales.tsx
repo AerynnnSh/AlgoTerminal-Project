@@ -142,30 +142,29 @@ function Withdrawals({ now }: { now: number }) {
     <section className="flow-section">
       <div className="heading">
         <h2>Exchange withdrawals</h2>
-        {data && <Status feed={feed} source="Blockscout · Ethereum" />}
+        {data && <Status feed={feed} source="dRPC · Ethereum" />}
       </div>
       <p className="flow-note">
         Sampled ERC-20 withdrawals of {format(50000, true)} or more from known
-        exchange wallets. Up to 3 recent pages per token, refreshed every 10
-        minutes while open.
+        exchange wallets. Recent Transfer logs, refreshed every 10 minutes while
+        open.
       </p>
       <div className="panel">
-        <ScanNotice feed={feed} name="Blockscout token transfers" />
+        <ScanNotice feed={feed} name="dRPC · DefiLlama withdrawals" />
         {data && (
           <>
             <div className="flow-line">
               <h3>Accumulated per coin · Last 24 hours</h3>
               <span>
-                {data.scanned} of 25 tokens · {data.pages} pages
+                {data.scanned} tokens · {data.wallets} exchange wallets ·{" "}
+                {data.blocks} blocks · {data.logs} candidate transfers
+                {data.logs > 0 && " · " + data.priced + " tokens priced"}
               </span>
             </div>
-            {(data.scanned < 25 ||
-              data.incomplete > 0 ||
-              data.unpriced > 0) && (
+            {data.unpriced > 0 && (
               <p className="flow-warning">
-                Partial coverage · {25 - data.scanned} unavailable ·{" "}
-                {data.incomplete} incomplete · {data.unpriced} unpriced
-                withdrawals excluded.
+                Partial coverage · {data.unpriced} unpriced withdrawals
+                excluded.
               </p>
             )}
             {events.length ? (
@@ -205,8 +204,10 @@ function Withdrawals({ now }: { now: number }) {
       </div>
       <p className="flow-note">
         Each recipient address counts as one whale. The biggest whale received
-        the most by value. Withdrawals do not prove a purchase. Token prices and
-        supply come from Blockscout.
+        the most by value. Withdrawals do not prove a purchase. Only curated
+        exchange addresses are recognized. Other exchanges and deposit addresses
+        can be missed. Token prices use DefiLlama quotes up to one hour old.
+        Supply comes from the token contract.
       </p>
     </section>
   );
@@ -224,16 +225,15 @@ function ChainStatus({
     return (
       <ScanNotice
         feed={feed}
-        name={name === "ETH" ? "ETH · Blockscout" : "BTC · keyless providers"}
+        name={name === "ETH" ? "ETH · dRPC" : "BTC · keyless providers"}
       />
     );
   return (
     <div className="chain-status">
-      <Status
-        feed={feed}
-        source={name + " · " + (data.btcSource ?? "Blockscout")}
-      />
+      <Status feed={feed} source={name + " · " + (data.btcSource ?? "dRPC")} />
       <span>
+        {data.blocks &&
+          data.blocks + " blocks · " + data.transactions + " transactions · "}
         {data.partial ? "Partial sample · " : ""}CoinGecko price at{" "}
         {timeLabel(data.priceAt)}
       </span>
@@ -312,7 +312,7 @@ function Native({ now }: { now: number }) {
                 {!active.busy && (
                   <>
                     <p>
-                      {filter === "ETH" ? "Blockscout" : "Bitcoin providers"} ·{" "}
+                      {filter === "ETH" ? "dRPC" : "Bitcoin providers"} ·{" "}
                       {active.error ?? "Unavailable"}. No cached {filter}{" "}
                       transfers.
                     </p>
@@ -351,8 +351,9 @@ function Native({ now }: { now: number }) {
         covers up to 12 large transactions from mempool.space, the first 75
         transactions from blockstream.info or a full block from blockchain.info.
         Value includes all outputs, including possible change. Addresses
-        represent the largest input and output. ETH samples up to 8 recent
-        pages. Wallet means no known exchange label. Most BTC owners are
+        represent the largest input and output. ETH samples successful top-level
+        transactions in recent blocks, excluding self-transfers and internal
+        calls. Wallet means no known exchange label. Most BTC owners are
         unknown.
       </p>
     </section>

@@ -15,8 +15,10 @@ export interface Withdrawal extends Movement {
 export interface Accumulation {
   events: Withdrawal[];
   scanned: number;
-  pages: number;
-  incomplete: number;
+  blocks: number;
+  wallets: number;
+  logs: number;
+  priced: number;
   unpriced: number;
 }
 export const dayMs = 86_400_000;

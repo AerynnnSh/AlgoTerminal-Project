@@ -6,14 +6,15 @@ export type BtcSource =
   | "blockstream.info";
 export interface Transfer extends Movement {
   chain: Chain;
-  source: BtcSource | "Blockscout";
+  source: BtcSource | "dRPC";
   fromExchange: string | null;
   toExchange: string | null;
 }
 export interface TransferSample {
   events: Transfer[];
   btcSource?: BtcSource;
-  pages?: number;
+  blocks?: number;
+  transactions?: number;
   partial: boolean;
   priceAt: number;
 }

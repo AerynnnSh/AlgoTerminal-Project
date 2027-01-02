@@ -510,7 +510,8 @@ export function Terminal({ children }: { children: React.ReactNode }) {
             RSS publishers
           </Link>
           <a href="https://www.forexfactory.com/calendar">ForexFactory</a>
-          <a href="https://eth.blockscout.com/">Blockscout</a>
+          <a href="https://drpc.org/docs/ethereum-api">dRPC</a>
+          <a href="https://defillama.com/">DefiLlama</a>
           <a href="https://mempool.space/">mempool.space</a>
           <a href="https://btcfundflows.com/">btcfundflows</a>
         </div>
