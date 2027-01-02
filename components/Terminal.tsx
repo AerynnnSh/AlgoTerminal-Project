@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
+  CalendarDays,
   ChartNoAxesCombined,
   LayoutDashboard,
   Layers,
@@ -60,6 +61,7 @@ const icons = {
   "/funding": ChartNoAxesCombined,
   "/heatmap": LayoutDashboard,
   "/news": Newspaper,
+  "/calendar": CalendarDays,
 };
 
 function MarketTabs() {
@@ -107,7 +109,12 @@ function SearchInput() {
       className="search"
       onSubmit={(e) => {
         e.preventDefault();
-        if (path.startsWith("/coin/") || path === "/heatmap" || path === "/news")
+        if (
+          path.startsWith("/coin/") ||
+          path === "/heatmap" ||
+          path === "/news" ||
+          path === "/calendar"
+        )
           router.push("/");
         else document.getElementById("assets")?.scrollIntoView();
       }}
@@ -397,8 +404,11 @@ export function Terminal({ children }: { children: React.ReactNode }) {
           {configured === false && (
             <p>Guest mode · GitHub sign-in is not configured</p>
           )}
+          <a href="https://github.com/AerynnnSh/AlgoTerminal-Project">
+            GitHub repository
+          </a>
         </div>
-        <div>
+        <div className="footer-links">
           <strong>Product</strong>
           {destinations.map(([href, label]) => (
             <Link key={href} href={href} onClick={() => setSearch("")}>
@@ -406,19 +416,15 @@ export function Terminal({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </div>
-        <div>
-          <strong>Data</strong>
+        <div className="footer-links">
+          <strong>Data sources</strong>
           <a href="https://www.coingecko.com/en/api">CoinGecko</a>
           <a href="https://www.exchangerate-api.com/">ExchangeRate-API</a>
-          <Link href="/portfolio/bitget" onClick={() => setSearch("")}>
-            Bitget Spot
-          </Link>
-        </div>
-        <div>
-          <strong>Project</strong>
-          <a href="https://github.com/AerynnnSh/AlgoTerminal-Project">
-            GitHub repository
-          </a>
+          <a href="https://www.binance.com/">Binance</a>
+          <a href="https://www.okx.com/">OKX</a>
+          <a href="https://www.bitget.com/">Bitget</a>
+          <Link href="/news">RSS publishers</Link>
+          <a href="https://www.forexfactory.com/calendar">ForexFactory</a>
         </div>
         <div className="legal">
           <span>© AerynnnSh</span>
