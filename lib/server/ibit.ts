@@ -87,6 +87,15 @@ export function parseIbit(raw: unknown): IbitSnapshot | null {
     (aligned ? number(feed.btc_price) : null) ?? number(last.btcPrice);
   const price = snapshot !== null && snapshot > 0 ? snapshot : null;
   const total = number(feed.total_etf_btc);
+  // Two independently rounded whole-BTC balances can differ by up to 1 BTC.
+  const excessBtc =
+    aligned &&
+    total !== null &&
+    total >= 0 &&
+    holdings !== null &&
+    holdings - total > 1
+      ? holdings - total
+      : null;
   // A missing ticker can disappear from the last row while reports arrive.
   const symbols = new Set(["IBIT"]);
   for (const day of days)
@@ -117,9 +126,8 @@ export function parseIbit(raw: unknown): IbitSnapshot | null {
     price,
     combined: usd(last.totalNetFlow),
     generatedAt: Number.isFinite(generated) ? generated : null,
-    inconsistent:
-      // Two independently rounded whole-BTC balances can differ by up to 1 BTC.
-      aligned && total !== null && holdings !== null && holdings - total > 1,
+    inconsistent: excessBtc !== null,
+    excessBtc,
     aum: holdings !== null && price !== null ? holdings * price : null,
     streak: flowStreak(rows),
     net: net15(days),
@@ -128,7 +136,7 @@ export function parseIbit(raw: unknown): IbitSnapshot | null {
 
 export function ibitFeed(cache: FeedCache, request: typeof fetch = fetch) {
   return cache.read(
-    "ibit:v1",
+    "ibit:v2",
     3600,
     () =>
       request("https://btcfundflows.com/data/etf-flows.json", {

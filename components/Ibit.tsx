@@ -252,10 +252,17 @@ function Overview({ data }: { data: IbitSnapshot }) {
             <dd>{btc(net.btc, net.estimated)}</dd>
           </div>
         </dl>
-        {data.inconsistent && (
+        {data.excessBtc != null && (
           <p className="flow-warning">
-            The provider reports more BTC for IBIT than for all ETFs combined.
-            Holdings and AUM use its IBIT figure and may be inaccurate.
+            The provider reports{" "}
+            <strong>
+              {data.excessBtc.toLocaleString("en-US", {
+                maximumFractionDigits: 2,
+              })}{" "}
+              BTC
+            </strong>{" "}
+            more for IBIT than for all ETFs combined. Holdings and AUM use its
+            IBIT figure and may be inaccurate.
           </p>
         )}
       </div>

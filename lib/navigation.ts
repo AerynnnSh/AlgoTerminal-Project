@@ -1,3 +1,6 @@
+export const repositoryUrl =
+  "https://github.com/AerynnnSh/AlgoTerminal-Project";
+
 export const destinations = [
   ["/", "All assets"],
   ["/favorites", "Favorites"],

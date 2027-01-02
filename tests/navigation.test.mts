@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { destinations, isActive } from "../lib/navigation.ts";
+import { destinations, isActive, repositoryUrl } from "../lib/navigation.ts";
 
 import { newsSelection } from "../lib/news.ts";
 import {
@@ -10,6 +10,13 @@ import {
   heatPeriod,
   assetQuery,
 } from "../lib/views.ts";
+
+test("footer repository targets the full AlgoTerminal project slug", () => {
+  assert.equal(
+    repositoryUrl,
+    "https://github.com/AerynnnSh/AlgoTerminal-Project",
+  );
+});
 
 test("only the matching destination is current, including the Bitget subroute", () => {
   const current = (path: string) =>

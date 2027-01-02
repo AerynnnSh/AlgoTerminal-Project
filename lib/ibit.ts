@@ -12,6 +12,7 @@ export interface IbitSnapshot {
   price: number | null;
   aum: number | null;
   inconsistent: boolean;
+  excessBtc: number | null;
   funds: { symbol: string; usd: number | null }[];
   combined: number | null;
   streak: { side: "Inflow" | "Outflow" | "Flat" | "Unknown"; length: number };

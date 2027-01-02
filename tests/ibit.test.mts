@@ -69,6 +69,7 @@ test("Farside USD millions, CoinGlass BTC, same-day estimates, source mismatch a
   const s = parseIbit(sample)!;
   assert.equal(s.combined, 4000000);
   assert.equal(s.inconsistent, true);
+  assert.equal(s.excessBtc, 50);
   assert.equal(s.aum, 5000000);
   assert.deepEqual(
     s.funds.map((f) => f.symbol),
@@ -85,6 +86,19 @@ test("Farside USD millions, CoinGlass BTC, same-day estimates, source mismatch a
   assert.equal(parseIbit({ ...sample, latest_date: "2027-01-01" })?.aum, null);
   assert.equal(parseIbit({ flows: [] }), null);
 });
+test("IBIT warning uses the aligned holdings difference and ignores rounding or missing totals", () => {
+  const gap = (total: null | number) =>
+    parseIbit({ ...sample, total_etf_btc: total })?.excessBtc;
+  assert.equal(gap(89.5), 10.5);
+  assert.equal(gap(99), null);
+  assert.equal(gap(120), null);
+  assert.equal(gap(null), null);
+  assert.equal(
+    parseIbit({ ...sample, latest_date: "2027-01-01" })?.excessBtc,
+    null,
+  );
+});
+
 test("whole BTC rounding cannot trigger a discrepancy, larger differences do", () => {
   assert.equal(
     parseIbit({ ...sample, total_etf_btc: 99 })?.inconsistent,

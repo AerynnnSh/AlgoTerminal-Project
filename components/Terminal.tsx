@@ -32,7 +32,7 @@ import {
   X,
 } from "lucide-react";
 import { useTerminalSearch } from "@/lib/useTerminalSearch";
-import { destinations, isActive } from "@/lib/navigation";
+import { destinations, isActive, repositoryUrl } from "@/lib/navigation";
 import { useFeed, type Resource } from "@/lib/useFeed";
 import { useTracker } from "@/lib/useTracker";
 import { useFavorites } from "@/lib/useFavorites";
@@ -486,7 +486,7 @@ export function Terminal({ children }: { children: React.ReactNode }) {
           <a
             className="repo-icon"
             aria-label="GitHub repository"
-            href="https://github.com/AerynnnSh/AlgoTerminal-Project"
+            href={repositoryUrl}
           >
             <Github size={21} aria-hidden />
           </a>
