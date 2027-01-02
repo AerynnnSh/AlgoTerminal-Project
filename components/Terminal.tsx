@@ -304,82 +304,84 @@ export function Terminal({ children }: { children: React.ReactNode }) {
       <a href="#content" className="skip">
         Skip to content
       </a>
-      <header>
-        <div className="wrap topbar">
-          <Link href="/" className="brand" onClick={clearDraft}>
-            <svg
-              width="36"
-              height="36"
-              viewBox="0 0 36 36"
-              fill="currentColor"
-              aria-hidden
-            >
-              <path d="M1 31 15 5h7L8 31zm12 0 6-11h7l-6 11zm9-16 4-7 10 23h-8z" />
-            </svg>
-            AlgoTerminal
-          </Link>
-          <SearchInput />
-          <div className="actions">
-            <button
-              className="icon refresh"
-              title="Refresh market data"
-              aria-label="Refresh market data"
-              disabled={market.busy}
-              onClick={() => setRefresh((n) => n + 1)}
-            >
-              <RefreshCw size={17} />
-            </button>
-            <div
-              className="segments"
-              role="group"
-              aria-label="Display currency"
-            >
-              {(["USD", "IDR"] as const).map((code) => (
-                <button
-                  key={code}
-                  disabled={code === "IDR" && !rate}
-                  aria-pressed={currency === code}
-                  onClick={() => select(code)}
-                >
-                  {code}
-                </button>
-              ))}
+      <div className="terminal-head">
+        <header>
+          <div className="wrap topbar">
+            <Link href="/" className="brand" onClick={clearDraft}>
+              <svg
+                width="36"
+                height="36"
+                viewBox="0 0 36 36"
+                fill="currentColor"
+                aria-hidden
+              >
+                <path d="M1 31 15 5h7L8 31zm12 0 6-11h7l-6 11zm9-16 4-7 10 23h-8z" />
+              </svg>
+              AlgoTerminal
+            </Link>
+            <SearchInput />
+            <div className="actions">
+              <button
+                className="icon refresh"
+                title="Refresh market data"
+                aria-label="Refresh market data"
+                disabled={market.busy}
+                onClick={() => setRefresh((n) => n + 1)}
+              >
+                <RefreshCw size={17} />
+              </button>
+              <div
+                className="segments"
+                role="group"
+                aria-label="Display currency"
+              >
+                {(["USD", "IDR"] as const).map((code) => (
+                  <button
+                    key={code}
+                    disabled={code === "IDR" && !rate}
+                    aria-pressed={currency === code}
+                    onClick={() => select(code)}
+                  >
+                    {code}
+                  </button>
+                ))}
+              </div>
+              <button
+                className="icon theme"
+                aria-label="Toggle light and dark theme"
+                onClick={() =>
+                  setTheme(resolvedTheme === "dark" ? "light" : "dark")
+                }
+              >
+                <Sun size={20} />
+                <Moon size={20} />
+              </button>
+              <button
+                className="account"
+                onClick={favorites.account}
+                disabled={!configured || favorites.pending}
+                title={
+                  configured === null
+                    ? favorites.failed
+                      ? "Account status unavailable"
+                      : "Checking account status"
+                    : !configured
+                      ? "GitHub sign-in is not configured"
+                      : favorites.user
+                        ? "Sign out of GitHub"
+                        : "Sign in with GitHub"
+                }
+                aria-label={accountLabel + " · GitHub"}
+              >
+                <Github size={18} />
+                <span>{accountLabel}</span>
+              </button>
             </div>
-            <button
-              className="icon theme"
-              aria-label="Toggle light and dark theme"
-              onClick={() =>
-                setTheme(resolvedTheme === "dark" ? "light" : "dark")
-              }
-            >
-              <Sun size={20} />
-              <Moon size={20} />
-            </button>
-            <button
-              className="account"
-              onClick={favorites.account}
-              disabled={!configured || favorites.pending}
-              title={
-                configured === null
-                  ? favorites.failed
-                    ? "Account status unavailable"
-                    : "Checking account status"
-                  : !configured
-                    ? "GitHub sign-in is not configured"
-                    : favorites.user
-                      ? "Sign out of GitHub"
-                      : "Sign in with GitHub"
-              }
-              aria-label={accountLabel + " · GitHub"}
-            >
-              <Github size={18} />
-              <span>{accountLabel}</span>
-            </button>
           </div>
+        </header>
+        <div className="wrap navigation">
+          <MarketTabs />
         </div>
-      </header>
-      <div className="wrap navigation">
-        <MarketTabs />
       </div>
       <div className="wrap">
         {favorites.message && (
@@ -424,7 +426,7 @@ export function Terminal({ children }: { children: React.ReactNode }) {
             AlgoTerminal
           </Link>
           <p>Crypto markets and portfolio tracking.</p>
-          <Status feed={market} />
+          <Status feed={market} source="Market data · CoinGecko" />
           {configured === false && (
             <p>Guest mode · GitHub sign-in is not configured</p>
           )}

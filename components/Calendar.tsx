@@ -168,6 +168,10 @@ export function Calendar() {
                         <span className="event-code">{next.currency}</span>{" "}
                       </>
                     )}
+                    <span className="event-impact" data-impact={next.impact}>
+                      {next.impact}
+                      <span className="sr-only"> impact</span>
+                    </span>{" "}
                     <time dateTime={new Date(next.at).toISOString()}>
                       {wibDay(next.at)} · {wibTime(next.at)} WIB
                     </time>

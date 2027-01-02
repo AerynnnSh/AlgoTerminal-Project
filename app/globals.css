@@ -561,6 +561,32 @@ footer {
   padding: 14px 22px;
   gap: 0 16px;
 }
+.terminal-head {
+  display: contents;
+}
+@media (min-width: 941px) {
+  html {
+    scroll-padding-top: 170px;
+  }
+  .terminal-head {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .terminal-head header {
+    position: static;
+    border-bottom: none;
+  }
+  .terminal-head .navigation {
+    padding-block: 0 12px;
+  }
+  main.wrap {
+    padding-top: 22px;
+  }
+}
 .navigation {
   padding-block: 22px;
 }

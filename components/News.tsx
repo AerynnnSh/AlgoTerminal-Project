@@ -82,10 +82,12 @@ function Byline({
 function Reader({
   story,
   now,
+  backLabel,
   close,
 }: {
   story: Story;
   now: number;
+  backLabel: string;
   close: () => void;
 }) {
   const back = useRef<HTMLButtonElement>(null);
@@ -96,7 +98,7 @@ function Reader({
   return (
     <article className="news-reader" aria-labelledby="story-title">
       <button ref={back} onClick={close}>
-        <ArrowLeft size={17} /> All news
+        <ArrowLeft size={17} /> {backLabel}
       </button>
       <Byline story={story} now={now} full />
       <h1 id="story-title">{story.title}</h1>
@@ -120,6 +122,8 @@ export function News() {
   const { refresh } = useTerminal();
   const feed = useFeed<NewsSnapshot>("/api/news", refresh);
   const { category, article } = newsSelection(useSearchParams());
+  const backLabel =
+    category === "All" ? "Back to news list" : "Back to " + category + " news";
   const [now, setNow] = useState(() => Date.now());
   const data = feed.data;
   const selected = data?.stories.find((story) => story.id === article);
@@ -159,14 +163,17 @@ export function News() {
       card.scrollIntoView({ block: "center" });
     origin.current = null;
   }, [article, data]);
-  if (selected) return <Reader story={selected} now={now} close={close} />;
+  if (selected)
+    return (
+      <Reader backLabel={backLabel} story={selected} now={now} close={close} />
+    );
   if (article && data)
     return (
       <div className="waiting" role="status">
         <strong>Article no longer available</strong>
         <p>This story is outside the current news feed.</p>
         <button className="text-action" onClick={close}>
-          <ArrowLeft size={17} /> All news
+          <ArrowLeft size={17} /> {backLabel}
         </button>
       </div>
     );

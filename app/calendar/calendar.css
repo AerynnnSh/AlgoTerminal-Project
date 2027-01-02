@@ -107,6 +107,22 @@
   font-size: 13px;
   font-weight: 550;
 }
+.next-event .event-impact {
+  margin-left: 0;
+  background: var(--tint);
+  border-radius: var(--pill);
+  padding: 3px 11px;
+  color: var(--ink);
+}
+.event-row[data-past="true"] {
+  --muted: color-mix(in srgb, var(--ink) 63%, var(--panel));
+}
+.event-row[data-past="true"] :is(time, .event-info strong, .event-code) {
+  font-weight: 450;
+}
+.event-row[data-past="true"] .event-impact::before {
+  opacity: 0.6;
+}
 .event-impact::before {
   content: "";
   width: 8px;
