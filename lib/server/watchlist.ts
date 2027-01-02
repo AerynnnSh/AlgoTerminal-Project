@@ -1,0 +1,30 @@
+// Ethereum mainnet. Address and displayed symbol checked against each
+// https://eth.blockscout.com/token/<address> page on 2027-01-02.
+export const contracts = {
+  UNI: "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984",
+  LINK: "0x514910771af9ca656af840dff83e8264ecf986ca",
+  AAVE: "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9",
+  WBTC: "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+  WETH: "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+  PEPE: "0x6982508145454ce325ddbe47a25d4ec3d2311933",
+  SHIB: "0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce",
+  LDO: "0x5a98fcbea516cf06857215779fd812ca3bef1b32",
+  CRV: "0xd533a949740bb3306d119cc777fa900ba034cd52",
+  ENS: "0xc18360217d8f7ab5e7c516566761ea12ce7f9d72",
+  SNX: "0xc011a73ee8576fb46f5e1c5751ca3b9fe0af2a6f",
+  COMP: "0xc00e94cb662c3520282e6f5717214004a7f26888",
+  APE: "0x4d224452801aced8b2f0aebe155379bb5d594381",
+  SAND: "0x3845badade8e6dff049820680d1f14bd3903a5d0",
+  MANA: "0x0f5d2fb29fb7d3cfee444a200298f468908cc942",
+  MKR: "0x9f8f72aa9304c8b593d555f12ef6589cc3a579a2",
+  "1INCH": "0x111111111117dc0aa78b770fa6a738034120c302",
+  SUSHI: "0x6b3595068778dd592e39a122f4f5a5cf09c90fe2",
+  YFI: "0x0bc529c00c6401aef6d220be8c6ea1667f6ad93e",
+  IMX: "0xf57e7e7c23978c3caec3c3548e3d615c346e79ff",
+  PENDLE: "0x808507121b80c02388fad14726482e061b8da827",
+  ENA: "0x57e114b691db790c35207b2e685d4a43181e6061",
+  ETHFI: "0xfe0c30065b384f05761f15d0cc899d4f9f9cc0eb",
+  STETH: "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
+  RENDER: "0x6de037ef9ad2725eb40118bb1702ebb27e4aeb24",
+} as const;
+export type SymbolKey = keyof typeof contracts;

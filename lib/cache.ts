@@ -34,6 +34,12 @@ export class FeedCache {
     load: () => Promise<Response>,
     parse: (raw: unknown) => T | null,
     provider = "gecko",
+    options?: {
+      // Rolling samples merge against the newest local or shared snapshot.
+      merge?: (fresh: T, previous: T) => T;
+      leaseSeconds?: number;
+      failureSeconds?: number;
+    },
   ): Promise<Feed<T>> {
     const now = Date.now();
     let old = this.cache.get(key) as Feed<T> | undefined;
@@ -83,7 +89,7 @@ export class FeedCache {
             "1",
             "NX",
             "EX",
-            13,
+            options?.leaseSeconds ?? 13,
           );
           if (!lease) {
             await new Promise((resolve) => setTimeout(resolve, 350));
@@ -99,7 +105,7 @@ export class FeedCache {
       if (latest > Date.now()) return pause(latest, "Rate limited");
       async function fetchFeed(): Promise<Feed<T>> {
         let error: Problem = "Unavailable";
-        let wait = 10;
+        let wait = options?.failureSeconds ?? 10;
         try {
           const r = await load();
           if (r.status === 429) {
@@ -120,7 +126,10 @@ export class FeedCache {
             if (data != null) {
               const updatedAt = Date.now();
               return {
-                data,
+                data:
+                  options?.merge && old?.data != null
+                    ? options.merge(data, old.data)
+                    : data,
                 updatedAt,
                 expiresAt: updatedAt + seconds * 1000,
                 error: null,
