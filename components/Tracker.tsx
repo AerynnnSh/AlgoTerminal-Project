@@ -1,5 +1,6 @@
 "use client";
-import { useState, useRef, type FormEvent } from "react";
+import { useFormHistory } from "@/lib/useFormHistory";
+import { useLayoutEffect, useState, useRef, type FormEvent } from "react";
 import { Pencil, Trash2, Plus, X, Bell, Wallet } from "lucide-react";
 import {
   decimal,
@@ -75,18 +76,25 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
     useTerminal();
   const { book, busy, save } = tracker;
   const quotes = market.data ?? [];
-  const [editor, setEditor] = useState<Editor>({ mode: "new" });
+  const noun = alerts ? "alert" : "holding";
+  const form = useFormHistory<Editor>(noun, { mode: "new" });
+  const editor = form.editor!;
   const [error, setError] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   function open(next: Editor) {
     setError("");
-    setEditor(next);
-    dialog.current?.querySelector("form")?.reset();
-    dialog.current?.showModal();
+    form.open(next);
   }
+  const shown =
+    form.active && !!book && (editor.mode !== "new" || quotes.length > 0);
+  useLayoutEffect(() => {
+    const el = dialog.current;
+    if (!shown || !el) return;
+    el.showModal();
+    return () => el.close();
+  }, [shown]);
   const edit = editor.mode === "edit" ? editor.holding : null;
   const removing = editor.mode === "remove" || editor.mode === "delete";
-  const noun = alerts ? "alert" : "holding";
   const title = (removing ? "Delete" : edit ? "Edit" : "Add") + " " + noun;
   const totals = portfolio(book?.holdings ?? [], quotes);
   const rows = alerts ? (book?.alerts ?? []) : totals.rows;
@@ -138,7 +146,7 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
         });
     }
     if (ok) {
-      dialog.current?.close();
+      form.finish();
       setSearch("");
     }
   }
@@ -383,115 +391,124 @@ function TrackerView({ alerts = false }: { alerts?: boolean }) {
           </>
         )}
       </section>
-      <dialog ref={dialog} aria-labelledby="tracker-title">
-        <form key={JSON.stringify(editor)} onSubmit={submit}>
-          <div className="heading">
-            <h2 id="tracker-title">{title}</h2>
-            <button
-              type="button"
-              className="icon"
-              onClick={() => dialog.current?.close()}
-              aria-label="Close"
-            >
-              <X size={20} />
-            </button>
-          </div>
-          {removing ? (
-            <p>
-              Delete the{" "}
-              {name(
-                editor.mode === "delete"
-                  ? editor.alert.coinId
-                  : editor.holding.coinId,
-              )}{" "}
-              {noun}
-              {editor.mode === "delete"
-                ? " " +
-                  editor.alert.condition +
-                  " " +
-                  format(Number(editor.alert.target))
-                : ""}
-              ? This cannot be undone.
-            </p>
-          ) : (
-            <>
-              {edit ? (
-                <strong>{name(edit.coinId)}</strong>
-              ) : (
-                <label>
-                  Asset · top 100
-                  <select required name="coin" defaultValue="">
-                    <option disabled value="">
-                      Select asset
-                    </option>
-                    {available.map((q) => (
-                      <option key={q.id} value={q.id}>
-                        {q.name} ({q.symbol.toUpperCase()})
+      {shown && (
+        <dialog
+          ref={dialog}
+          aria-labelledby="tracker-title"
+          onCancel={(e) => {
+            e.preventDefault();
+            form.close();
+          }}
+        >
+          <form autoComplete="off" onSubmit={submit}>
+            <div className="heading">
+              <h2 id="tracker-title">{title}</h2>
+              <button
+                type="button"
+                className="icon"
+                onClick={form.close}
+                aria-label="Close"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            {removing ? (
+              <p>
+                Delete the{" "}
+                {name(
+                  editor.mode === "delete"
+                    ? editor.alert.coinId
+                    : editor.holding.coinId,
+                )}{" "}
+                {noun}
+                {editor.mode === "delete"
+                  ? " " +
+                    editor.alert.condition +
+                    " " +
+                    format(Number(editor.alert.target))
+                  : ""}
+                ? This cannot be undone.
+              </p>
+            ) : (
+              <>
+                {edit ? (
+                  <strong>{name(edit.coinId)}</strong>
+                ) : (
+                  <label>
+                    Asset · top 100
+                    <select required name="coin" defaultValue="">
+                      <option disabled value="">
+                        Select asset
                       </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {alerts ? (
+                      {available.map((q) => (
+                        <option key={q.id} value={q.id}>
+                          {q.name} ({q.symbol.toUpperCase()})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {alerts ? (
+                  <label>
+                    Trigger when price is
+                    <select name="condition">
+                      <option value="above">At or above</option>
+                      <option value="below">At or below</option>
+                    </select>
+                  </label>
+                ) : (
+                  <label>
+                    Amount
+                    <input
+                      required
+                      name="amount"
+                      inputMode="decimal"
+                      defaultValue={edit?.amount}
+                    />
+                  </label>
+                )}
                 <label>
-                  Trigger when price is
-                  <select name="condition">
-                    <option value="above">At or above</option>
-                    <option value="below">At or below</option>
-                  </select>
-                </label>
-              ) : (
-                <label>
-                  Amount
+                  {alerts ? "Target price" : "Average buy price"} (USD)
                   <input
                     required
-                    name="amount"
+                    name="value"
                     inputMode="decimal"
-                    defaultValue={edit?.amount}
+                    defaultValue={edit?.average}
                   />
                 </label>
-              )}
-              <label>
-                {alerts ? "Target price" : "Average buy price"} (USD)
-                <input
-                  required
-                  name="value"
-                  inputMode="decimal"
-                  defaultValue={edit?.average}
-                />
-              </label>
-              {currency === "IDR" && (
-                <p>Enter USD. The list converts prices to IDR.</p>
-              )}
-            </>
-          )}
-          {(error || tracker.message) && (
-            <p role="alert" className="loss">
-              {error || tracker.message}
-            </p>
-          )}
-          <div className="row-actions">
-            <button type="button" onClick={() => dialog.current?.close()}>
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className={removing ? "danger" : "primary"}
-              disabled={busy}
-            >
-              {busy
-                ? "Saving…"
-                : removing
-                  ? "Delete"
-                  : edit
-                    ? "Save changes"
-                    : alerts
-                      ? "Create alert"
-                      : "Save holding"}
-            </button>
-          </div>
-        </form>
-      </dialog>
+                {currency === "IDR" && (
+                  <p>Enter USD. The list converts prices to IDR.</p>
+                )}
+              </>
+            )}
+            {(error || tracker.message) && (
+              <p role="alert" className="loss">
+                {error || tracker.message}
+              </p>
+            )}
+            <div className="row-actions">
+              <button type="button" onClick={form.close}>
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={removing ? "danger" : "primary"}
+                disabled={busy}
+              >
+                {busy
+                  ? "Saving…"
+                  : removing
+                    ? "Delete"
+                    : edit
+                      ? "Save changes"
+                      : alerts
+                        ? "Create alert"
+                        : "Save holding"}
+              </button>
+            </div>
+          </form>
+        </dialog>
+      )}
     </div>
   );
 }

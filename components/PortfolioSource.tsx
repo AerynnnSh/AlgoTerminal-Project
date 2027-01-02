@@ -4,6 +4,8 @@ import { exchangeValue, type ExchangeState, type Issue } from "@/lib/exchange";
 import { portfolio } from "@/lib/tracker";
 import { Status } from "./MarketUI";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { updateQuery } from "@/lib/query";
 import { Wallet, Landmark } from "lucide-react";
 import { useTerminal } from "./Terminal";
 
@@ -129,17 +131,14 @@ export function PortfolioSource({
   failed,
 }: SnapshotProps & { spot?: boolean }) {
   const { setSearch, market, favorites } = useTerminal();
-  const [expanded, setExpanded] = useState(false);
+  const expanded = useSearchParams().get("source") === "all";
   return (
     <>
       <div className="table-bar">
         <nav aria-label="Portfolio source" className="portfolio-source">
           <Link
             href="/portfolio"
-            onClick={() => {
-              setExpanded(false);
-              setSearch("");
-            }}
+            onClick={() => setSearch("")}
             aria-current={expanded || spot ? undefined : "page"}
           >
             <Wallet size={16} />
@@ -147,10 +146,7 @@ export function PortfolioSource({
           </Link>
           <Link
             href="/portfolio/bitget"
-            onClick={() => {
-              setExpanded(false);
-              setSearch("");
-            }}
+            onClick={() => setSearch("")}
             aria-current={!expanded && spot ? "page" : undefined}
           >
             <Landmark size={16} />
@@ -160,7 +156,7 @@ export function PortfolioSource({
             type="button"
             aria-expanded={expanded}
             aria-pressed={expanded}
-            onClick={() => setExpanded(!expanded)}
+            onClick={() => updateQuery({ source: expanded ? null : "all" }, {})}
           >
             All sources
           </button>

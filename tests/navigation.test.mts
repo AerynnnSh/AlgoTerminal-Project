@@ -2,6 +2,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { destinations, isActive } from "../lib/navigation.ts";
 
+import { newsSelection } from "../lib/news.ts";
+import {
+  coinOrigin,
+  marketView,
+  fundingView,
+  heatPeriod,
+  assetQuery,
+} from "../lib/views.ts";
+
 test("only the matching destination is current, including the Bitget subroute", () => {
   const current = (path: string) =>
     destinations.filter(([href]) => isActive(path, href)).map(([href]) => href);
@@ -21,7 +30,6 @@ test("only the matching destination is current, including the Bitget subroute", 
   assert.deepEqual(current("/funding-more"), []);
 });
 
-import { newsSelection } from "../lib/news.ts";
 test("reader only accepts known filters and stable publisher-link IDs", () => {
   const parse = (query: string) => newsSelection(new URLSearchParams(query));
   assert.deepEqual(parse("category=Crypto&article=0123456789abcdef01234567"), {
@@ -34,14 +42,6 @@ test("reader only accepts known filters and stable publisher-link IDs", () => {
   });
   assert.equal(parse("").article, null);
 });
-
-import {
-  coinOrigin,
-  marketView,
-  fundingView,
-  heatPeriod,
-  assetQuery,
-} from "../lib/views.ts";
 
 test("only allow known internal coin origins and public list controls", () => {
   for (const path of [

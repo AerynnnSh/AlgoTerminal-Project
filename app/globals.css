@@ -1068,6 +1068,8 @@ footer .brand {
   }
   .tabs a {
     flex: auto;
+    text-align: center;
+    line-height: 1.3;
     padding: 0 3px;
     font-size: 12px;
     gap: 3px;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { memo, useMemo, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   byDay,
@@ -47,6 +47,39 @@ function EventRow({ event, past }: { event: CalendarEvent; past: boolean }) {
   );
 }
 
+// Only update the grouped list when the snapshot, filter or next event changes.
+const Schedule = memo(function Schedule({
+  events,
+  nextAt,
+}: {
+  events: CalendarEvent[];
+  nextAt: number;
+}) {
+  return (
+    <div className="event-list">
+      {[...byDay(events)].map(([day, items]) => (
+        <section key={day} aria-label={day}>
+          <h2>
+            {day}{" "}
+            <span>
+              {items.length === 1 ? "1 event" : items.length + " events"}
+            </span>
+          </h2>
+          <ul className="panel">
+            {items.map((event) => (
+              <EventRow
+                key={JSON.stringify([event.at, event.currency, event.title])}
+                event={event}
+                past={event.at < nextAt}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+});
+
 export function Calendar() {
   const { refresh } = useTerminal();
   const feed = useFeed<CalendarEvent[]>("/api/calendar", refresh);
@@ -57,8 +90,10 @@ export function Calendar() {
     return () => clearInterval(timer);
   }, []);
   const state = freshness(feed, feed.busy, now);
-  const events =
-    feed.data?.filter((event) => all || event.impact === "High") ?? [];
+  const events = useMemo(
+    () => feed.data?.filter((event) => all || event.impact === "High") ?? [],
+    [feed.data, all],
+  );
   const next = events.find((event) => event.at > now);
   const waiting = !!feed.retryAt && feed.retryAt > now;
   return (
@@ -106,7 +141,9 @@ export function Calendar() {
             <>
               <strong>Calendar unavailable</strong>
               <p>ForexFactory · {feed.error ?? "No data"}</p>
-              {waiting && <p>Retry in {countdown(feed.retryAt! - now)}</p>}
+              {waiting && (
+                <p aria-live="off">Retry in {countdown(feed.retryAt! - now)}</p>
+              )}
               <button
                 className="text-action"
                 disabled={waiting}
@@ -164,29 +201,7 @@ export function Calendar() {
             )}
           </section>
           {events.length > 0 && (
-            <div className="event-list">
-              {[...byDay(events)].map(([day, items]) => (
-                <section key={day} aria-label={day}>
-                  <h2>
-                    {day}{" "}
-                    <span>
-                      {items.length === 1
-                        ? "1 event"
-                        : items.length + " events"}
-                    </span>
-                  </h2>
-                  <ul className="panel">
-                    {items.map((event) => (
-                      <EventRow
-                        key={JSON.stringify(event)}
-                        event={event}
-                        past={event.at <= now}
-                      />
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
+            <Schedule events={events} nextAt={next?.at ?? Infinity} />
           )}
         </>
       )}
