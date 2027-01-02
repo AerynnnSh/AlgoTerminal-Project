@@ -30,7 +30,10 @@ function btc(value: number | null, estimated = false) {
 function useFlowValue() {
   const { format } = useTerminal();
   return (value: number | null) =>
-    (value !== null && value > 0 ? "+" : "") + format(value, true);
+    value === null
+      ? "—"
+      : (value < 0 ? "−" : value > 0 ? "+" : "") +
+        format(Math.abs(value), true);
 }
 
 function Chart({ days }: { days: IbitDay[] }) {
@@ -62,7 +65,7 @@ function Chart({ days }: { days: IbitDay[] }) {
         <div className="bar-axis" aria-hidden>
           <span>{format(max, true)}</span>
           <span>0</span>
-          <span>{format(-max, true)}</span>
+          <span>−{format(max, true)}</span>
         </div>
         <div
           className="ibit-bars"
@@ -255,7 +258,7 @@ export function Ibit() {
       </div>
       <p className="flow-note">
         BlackRock iShares Bitcoin Trust ETF · End-of-day reports. Live status
-        refers to the feed refresh, not intraday trading.
+        refers to the feed refresh. Reports may lag the trading day.
       </p>
       {!data ? (
         <div className="panel">
@@ -276,8 +279,14 @@ export function Ibit() {
         {data?.generatedAt
           ? new Date(data.generatedAt).toLocaleString()
           : "time unavailable"}
-        . Reports may lag or be revised. AUM uses the feed’s BTC price. BTC
-        estimates use each reporting day’s price.
+        .{" "}
+        {data?.generatedAt &&
+        feed.updatedAt &&
+        feed.updatedAt - data.generatedAt > 86400000
+          ? "The report was already over 24 hours old at refresh. "
+          : ""}
+        Figures may be revised. AUM uses the feed’s BTC price. BTC estimates use
+        each reporting day’s price.
       </p>
     </div>
   );

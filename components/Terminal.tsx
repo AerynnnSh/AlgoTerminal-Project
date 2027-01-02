@@ -15,6 +15,8 @@ import {
 } from "react";
 import {
   CalendarDays,
+  Waves,
+  ChartColumn,
   ChartNoAxesCombined,
   LayoutDashboard,
   Layers,
@@ -73,6 +75,8 @@ const icons = {
   "/heatmap": LayoutDashboard,
   "/news": Newspaper,
   "/calendar": CalendarDays,
+  "/whales": Waves,
+  "/ibit": ChartColumn,
 };
 
 // Next Link also changes the query on same-path navigation without popstate.
@@ -131,7 +135,9 @@ function SearchInput() {
           path.startsWith("/coin/") ||
           path === "/heatmap" ||
           path === "/news" ||
-          path === "/calendar"
+          path === "/calendar" ||
+          path === "/whales" ||
+          path === "/ibit"
         ) {
           router.push(search ? "/?" + new URLSearchParams({ q: search }) : "/");
           setSearch("");
@@ -430,8 +436,13 @@ export function Terminal({ children }: { children: React.ReactNode }) {
           {configured === false && (
             <p>Guest mode · GitHub sign-in is not configured</p>
           )}
-          <a href="https://github.com/AerynnnSh/AlgoTerminal-Project">
-            GitHub repository
+          <a
+            className="repo-icon"
+            aria-label="GitHub repository"
+            title="GitHub repository"
+            href="https://github.com/AerynnnSh/AlgoTerminal-Project"
+          >
+            <Github size={21} aria-hidden />
           </a>
         </div>
         <div className="footer-links">
@@ -451,6 +462,9 @@ export function Terminal({ children }: { children: React.ReactNode }) {
           <a href="https://www.bitget.com/">Bitget</a>
           <Link href="/news">RSS publishers</Link>
           <a href="https://www.forexfactory.com/calendar">ForexFactory</a>
+          <a href="https://eth.blockscout.com/">Blockscout</a>
+          <a href="https://mempool.space/">mempool.space</a>
+          <a href="https://btcfundflows.com/">btcfundflows</a>
         </div>
         <div className="legal">
           <span>© AerynnnSh</span>

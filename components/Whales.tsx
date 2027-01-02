@@ -146,8 +146,8 @@ function Withdrawals({ now }: { now: number }) {
       </div>
       <p className="flow-note">
         Sampled ERC-20 withdrawals of {format(50000, true)} or more from known
-        exchange wallets. Up to 3 recent pages per token, scanned every 10
-        minutes.
+        exchange wallets. Up to 3 recent pages per token, refreshed every 10
+        minutes while open.
       </p>
       <div className="panel">
         <ScanNotice feed={feed} name="Blockscout token transfers" />
@@ -291,11 +291,11 @@ function Native({ now }: { now: number }) {
             <dl className="flow-metrics">
               <div>
                 <dt>Left exchanges</dt>
-                <dd>{format(summary.left, true)}</dd>
+                <dd>{format(eth.data ? summary.left : null, true)}</dd>
               </div>
               <div>
                 <dt>Sent to exchanges</dt>
-                <dd>{format(summary.sent, true)}</dd>
+                <dd>{format(eth.data ? summary.sent : null, true)}</dd>
               </div>
               <div>
                 <dt>Largest move</dt>
@@ -323,12 +323,15 @@ function Native({ now }: { now: number }) {
         )}
       </div>
       <p className="flow-note">
-        Exchange totals count known labels only and exclude exchange-to-exchange
-        moves. These scans can miss events. BTC samples the latest block from
-        the first responding provider. Value includes all outputs, including
-        possible change. Addresses represent the largest input and output. ETH
-        samples up to 8 recent pages. Wallet means no known exchange label. Most
-        BTC owners are unknown.
+        Exchange totals require the ETH sample. They count known labels only and
+        exclude exchange-to-exchange moves. These scans can miss events. BTC
+        samples the latest block from the first responding provider. The sample
+        covers up to 12 large transactions from mempool.space, the first 75
+        transactions from blockstream.info or a full block from blockchain.info.
+        Value includes all outputs, including possible change. Addresses
+        represent the largest input and output. ETH samples up to 8 recent
+        pages. Wallet means no known exchange label. Most BTC owners are
+        unknown.
       </p>
     </section>
   );

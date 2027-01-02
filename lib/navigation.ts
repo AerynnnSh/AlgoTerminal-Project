@@ -7,6 +7,8 @@ export const destinations = [
   ["/heatmap", "Heatmap"],
   ["/news", "News"],
   ["/calendar", "Calendar"],
+  ["/whales", "Whale Alerts"],
+  ["/ibit", "IBIT Tracker"],
 ] as const;
 
 export function isActive(path: string, href: string) {
