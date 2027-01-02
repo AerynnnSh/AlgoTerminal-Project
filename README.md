@@ -1,37 +1,22 @@
-# AlgoTerminal
+<h1 align="center">AlgoTerminal</h1>
 
-**Track crypto markets and your portfolio in USD or IDR.** Start as a guest, set price alerts and compare price moves with derivatives, on-chain activity and Bitcoin ETF flows.
+<p align="center">Track crypto markets and your portfolio in USD or IDR without creating an account.</p>
 
-![Next.js 16](https://img.shields.io/badge/Next.js-16-18181b) ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6) ![CoinGecko](https://img.shields.io/badge/CoinGecko-467721) ![Auth.js](https://img.shields.io/badge/Auth.js-6746ab) ![Neon](https://img.shields.io/badge/Neon-007862) ![Read-only Bitget](https://img.shields.io/badge/Bitget-read--only-087885) [![Live on Vercel](https://img.shields.io/badge/Vercel-Live-16834f)](https://algoterminal.vercel.app)
+<p align="center"><strong><a href="https://algoterminal.vercel.app/">Open AlgoTerminal →</a></strong></p>
 
-**[Open AlgoTerminal](https://algoterminal.vercel.app)** · [Screenshots](#screenshots) · [Run locally](#run-locally)
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-191917?style=flat" alt="Next.js">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat" alt="TypeScript">
+  <img src="https://img.shields.io/badge/CoinGecko-467721?style=flat" alt="CoinGecko">
+  <img src="https://img.shields.io/badge/Bitget-read--only-087885?style=flat" alt="Bitget read-only">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-36599D?style=flat" alt="MIT License"></a>
+</p>
 
-**10 views** · Top 100 assets · USD / IDR · Guest mode · Read-only exchange sync
+<p align="center"><strong>10 views</strong> ? Top 100 assets ? USD / IDR ? Guest mode</p>
 
-## Screenshots
-
-[![Dark desktop heatmap showing daily moves across the top 100 crypto assets](docs/screenshots/heatmap.png)](https://algoterminal.vercel.app/heatmap)
-
-**Is the move market-wide?** Tile size shows market cap. Color shows the daily or weekly move. Open a tile to inspect the asset.
-
-<table>
-<tr>
-<td width="66%" valign="top">
-<img src="docs/screenshots/portfolio.png" alt="Guest Portfolio with the empty Add holding form for asset, amount and average buy price">
-<br>
-<strong>Portfolio</strong> · Enter a position without connecting an exchange.
-<br><br>
-<img src="docs/screenshots/ibit.png" alt="IBIT holdings, daily net flows and a warning about inconsistent provider totals">
-<br>
-<strong>IBIT Tracker</strong> · Compare the latest outflow with the previous trading days.
-</td>
-<td width="34%" valign="top">
-<img src="docs/screenshots/markets-mobile.png" alt="Mobile Markets showing the currency switch, market cap, BTC and ETH dominance and trending coins">
-<br>
-<strong>Markets on mobile</strong> · Check dominance and trending coins, then switch between USD and IDR.
-</td>
-</tr>
-</table>
+<p align="center">
+  <img src="docs/screenshots/markets-desktop.png" width="100%" alt="Markets in light mode with total market cap, BTC and ETH dominance, trending coins and seven-day price charts">
+</p>
 
 ## What you can do
 
@@ -39,6 +24,19 @@
 - **Own** — Keep favorites, manual holdings and alerts in your browser. Sign in with GitHub for cross-device sync or add a separate read-only Bitget Spot view.
 - **Compare** — Check funding and open interest alongside price changes. Use the heatmap and Sector Rotation to compare individual assets with 14 categories.
 - **Context** — Match a move to an economic release, read the publisher’s summary and check whether large transfers or ETF flows changed that day.
+
+## A closer look
+
+**Is the move market-wide?** Compare daily or weekly performance across the top 100. Tile size reflects market cap and color shows price change.
+
+<img src="docs/screenshots/heatmap.png" width="100%" alt="Light market heatmap showing the relative size and daily price change of the top 100 assets">
+
+**From spot to futures on mobile.** Check market dominance and trending coins, then compare Bitcoin funding on Bitget with open interest on OKX.
+
+<p align="center">
+  <img src="docs/screenshots/markets-mobile.png" width="42%" alt="Mobile Markets with currency controls, market dominance and trending coins">
+  <img src="docs/screenshots/funding-mobile.png" width="42%" alt="Mobile Funding and OI with Bitcoin funding and open interest labeled by exchange">
+</p>
 
 ## Where the numbers come from
 
@@ -53,6 +51,10 @@
 | ETF reports | btcfundflows.com publishes daily reports. Missing reports stay distinct from zero flows. A warning appears when reported IBIT holdings materially exceed the total for all ETFs combined. |
 
 Alerts evaluate fresh prices while the terminal is open. A crossing between refreshes can be missed. Sector rankings reflect market cap changes, including changes in supply.
+
+**When ETF totals disagree.** This end-of-day report puts IBIT holdings above the total for all funds. The tracker shows the reported figures and quantifies the gap so you can judge the discrepancy.
+
+<img src="docs/screenshots/ibit.png" width="100%" alt="IBIT Tracker showing the holdings discrepancy above the daily net flow chart">
 
 ## Read-only Bitget sync
 
@@ -163,4 +165,6 @@ Live indicates a shipped view. Each feed reports its own freshness.
 
 ## License
 
-No license has been selected yet.
+AlgoTerminal’s original project code is available under the [MIT License](LICENSE). Copyright © 2026–2027 AerynnnSh.
+
+Third-party data, logos and content belong to their respective owners and remain subject to their own terms.
