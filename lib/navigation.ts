@@ -1,3 +1,6 @@
+export const repositoryUrl =
+  "https://github.com/AerynnnSh/AlgoTerminal-Project";
+
 export const destinations = [
   ["/", "All assets"],
   ["/favorites", "Favorites"],
@@ -7,6 +10,8 @@ export const destinations = [
   ["/heatmap", "Heatmap"],
   ["/news", "News"],
   ["/calendar", "Calendar"],
+  ["/whales", "Whale Alerts"],
+  ["/ibit", "IBIT Tracker"],
 ] as const;
 
 export function isActive(path: string, href: string) {

@@ -16,10 +16,13 @@ export function useTerminalSearch() {
       setDraft({ path, text });
       return;
     }
-    updateQuery({
-      q: assetQuery(new URLSearchParams({ q: text })) || null,
-      page: null,
-    });
+    updateQuery(
+      {
+        q: assetQuery(new URLSearchParams({ q: text })) || null,
+        page: null,
+      },
+      "search",
+    );
   }
   return {
     search: linked ? query : draft.path === path ? draft.text : "",

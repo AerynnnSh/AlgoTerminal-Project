@@ -45,6 +45,10 @@ function get<T>(
 const marketPath =
   "/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=true&price_change_percentage=1h,24h,7d";
 
+export function marketSnapshot() {
+  return get(marketPath, 120, markets);
+}
+
 export function dashboard(feed: string, ids: string | null) {
   switch (feed) {
     case "global":
@@ -54,11 +58,8 @@ export function dashboard(feed: string, ids: string | null) {
     case "fx":
       return get(fxUrl, 900, fx);
     case "market": {
-      if (
-        ids !== null &&
-        (ids.split(",").length > 100 || !ids.split(",").every(validId))
-      )
-        return;
+      if (ids === null) return marketSnapshot();
+      if (ids.split(",").length > 100 || !ids.split(",").every(validId)) return;
       return get(
         marketPath +
           (ids ? "&ids=" + [...new Set(ids.split(","))].sort().join(",") : ""),
@@ -144,6 +145,16 @@ export async function similar(id: string) {
       (rows?.length ? null : ("No data" as const)),
     data: rows?.length ? { category: category.name, rows } : null,
   };
+}
+
+// A restricted scan or a venue-by-venue timeout report is an availability
+// result. Keep data null and preserve the error and retry deadline. Other
+// gateway failures and rate limits keep their normal HTTP status.
+export function sampleReply(feed: Feed<unknown>) {
+  const venueTimeout = feed.error === "Timeout" && !!feed.venueStatus?.length;
+  if ((feed.error === "Restricted" || venueTimeout) && feed.data === null)
+    return Response.json(feed, { headers: { "Cache-Control": "no-store" } });
+  return reply(feed);
 }
 
 export function reply(feed?: Feed<unknown>) {

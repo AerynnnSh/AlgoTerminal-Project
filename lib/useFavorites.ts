@@ -32,6 +32,7 @@ export function useFavorites() {
   const [ids, setIds] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(true);
+  const [redirecting, setRedirecting] = useState(false);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const saving = useRef(false);
@@ -44,7 +45,10 @@ export function useFavorites() {
       loading = true;
       setPending(true);
       try {
-        const response = await fetch("/api/favorites", { cache: "no-store" });
+        const response = await fetch("/api/favorites", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(15000),
+        });
         const result = await response.json();
         if (!active) return;
         if (typeof result.configured === "boolean")
@@ -54,7 +58,6 @@ export function useFavorites() {
           throw new Error();
         if (result.signedIn && !result.accountKey) throw Error();
         setAccountKey(result.signedIn ? result.accountKey : null);
-        setReady(true);
         let raw: string | null = null;
         let guest: string[] = [];
         let warning = "";
@@ -90,6 +93,7 @@ export function useFavorites() {
             }
           }
         }
+        setReady(true);
         setMessage(warning);
         setFailed(false);
       } catch {
@@ -97,7 +101,9 @@ export function useFavorites() {
           setReady(false);
           setIds([]);
           setFailed(true);
-          setMessage("Could not sync favorites. Retry to load your list.");
+          setMessage(
+            "Could not verify your account or sync favorites. Try again.",
+          );
         }
       } finally {
         loading = false;
@@ -151,16 +157,35 @@ export function useFavorites() {
     }
   }
 
+  useEffect(() => {
+    if (!redirecting) return;
+    function restore() {
+      setRedirecting(false);
+    }
+    // A cancelled redirect or a restored page must not leave the button locked.
+    const timeout = setTimeout(() => {
+      restore();
+      setMessage(
+        "Account request timed out. Check your connection and try again.",
+      );
+    }, 15000);
+    window.addEventListener("pageshow", restore);
+    return () => {
+      clearTimeout(timeout);
+      window.removeEventListener("pageshow", restore);
+    };
+  }, [redirecting]);
+
   async function account() {
-    if (!configured || pending) return;
-    setPending(true);
+    if (!configured || pending || redirecting) return;
+    setRedirecting(true);
     try {
       const { signIn, signOut } = await import("next-auth/react");
       if (user) await signOut({ redirectTo: "/" });
       else await signIn("github", { redirectTo: "/" });
     } catch {
       setMessage("Account request failed. Please try again.");
-      setPending(false);
+      setRedirecting(false);
     }
   }
 
@@ -170,7 +195,8 @@ export function useFavorites() {
     ready,
     user,
     ids,
-    pending,
+    pending: pending || redirecting,
+    redirecting,
     failed,
     message,
     toggle,

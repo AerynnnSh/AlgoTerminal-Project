@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { FeedCache } from "../lib/cache.ts";
-import { byDay, countdown, wibTime } from "../lib/calendar.ts";
+import {
+  byDay,
+  countdown,
+  upcoming,
+  wibStamp,
+  wibTime,
+} from "../lib/calendar.ts";
 import { calendarFeed, normalizeCalendar } from "../lib/server/calendar.ts";
 
 const item = {
@@ -13,6 +19,24 @@ const item = {
   previous: 0,
   actual: "untrusted",
 };
+test("next event excludes past and current times, even with an unsorted filtered list", () => {
+  const [event] = normalizeCalendar([item])!;
+  const medium = { ...event, at: event.at + 10, impact: "Medium" as const };
+  const list = [{ ...medium, at: medium.at + 1 }, event, medium];
+  assert.equal(upcoming(list, event.at), medium);
+  assert.equal(
+    upcoming(
+      list.filter((row) => row.impact === "High"),
+      event.at,
+    ),
+    null,
+  );
+  assert.equal(upcoming(list, medium.at + 2), null);
+  assert.equal(
+    wibStamp(Date.parse("2027-01-02T07:01:35Z")),
+    "2 Jan 2027 14:01 WIB",
+  );
+});
 test("calendar normalizes text, keeps zero, omits absent figures and actuals", () => {
   assert.deepEqual(normalizeCalendar([item]), [
     {

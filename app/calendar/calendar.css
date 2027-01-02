@@ -25,6 +25,17 @@
   display: flex;
   align-items: center;
 }
+.schedule-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 20px;
+  flex-wrap: wrap;
+  padding: 16px clamp(16px, 2vw, 28px);
+}
+.past-title {
+  margin-top: 28px;
+}
 .next-event {
   justify-content: space-between;
   gap: 16px;

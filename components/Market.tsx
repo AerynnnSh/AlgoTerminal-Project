@@ -275,7 +275,11 @@ function AssetTable({ rows, saved }: { rows: Asset[]; saved: boolean }) {
                   </span>
                 </CoinLink>
               </td>
-              <td className="price number">{format(a.price)}</td>
+              <td className="price number">
+                <span className="quote-value" key={format(a.price)}>
+                  {format(a.price)}
+                </span>
+              </td>
               <td className="hour">
                 <Change value={a.hour} />
               </td>
@@ -364,13 +368,23 @@ export function Market({ saved = false }: { saved?: boolean }) {
       {saved && (
         <div className="saved-title">
           <h1>Favorites</h1>
-          <p>
-            {favorites.user
-              ? "Synced with your account"
-              : "Saved in this browser"}{" "}
-            · {favorites.ids.length}{" "}
-            {favorites.ids.length === 1 ? "asset" : "assets"}
-          </p>
+          {favorites.ready ? (
+            <p>
+              {favorites.user
+                ? "Synced with your account"
+                : "Saved in this browser"}{" "}
+              · {favorites.ids.length}{" "}
+              {favorites.ids.length === 1 ? "asset" : "assets"}
+            </p>
+          ) : (
+            !favorites.failed && (
+              <span
+                className="skeleton list-skeleton"
+                aria-label="Checking favorites"
+                role="status"
+              />
+            )
+          )}
         </div>
       )}
       {!saved && !search && <Trending />}

@@ -24,6 +24,23 @@ const time = new Intl.DateTimeFormat("en-GB", {
 export const wibDay = (at: number) => date.format(at);
 export const wibTime = (at: number) => time.format(at);
 
+const shortDate = new Intl.DateTimeFormat("en-GB", {
+  timeZone: zone,
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+export const wibStamp = (at: number) =>
+  shortDate.format(at) + " " + wibTime(at) + " WIB";
+
+export function upcoming(events: CalendarEvent[], now: number) {
+  return events.reduce<CalendarEvent | null>(
+    (nearest, event) =>
+      event.at > now && (!nearest || event.at < nearest.at) ? event : nearest,
+    null,
+  );
+}
+
 export function byDay(events: CalendarEvent[]) {
   const groups = new Map<string, CalendarEvent[]>();
   for (const event of events) {

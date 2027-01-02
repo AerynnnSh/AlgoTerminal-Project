@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { exchangeValue, type ExchangeState, type Issue } from "@/lib/exchange";
 import { portfolio } from "@/lib/tracker";
 import { Status } from "./MarketUI";
+import { wibStamp } from "@/lib/calendar";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { updateQuery } from "@/lib/query";
@@ -107,11 +108,11 @@ function AllSources({ snapshot, failed }: SnapshotProps) {
               <small>
                 {spot.missing > 0 && spot.missing + " unpriced · "}
                 {link.syncFailed
-                  ? "Cached balances"
+                  ? "Cached balances · Last sync"
                   : link.lastError
                     ? "Partial sync"
-                    : "Synced"}{" "}
-                · {new Date(link.syncedAt).toLocaleString()}
+                    : "Last balance sync"}{" "}
+                · {wibStamp(new Date(link.syncedAt).getTime())}
               </small>
             )}
           </dd>
@@ -161,7 +162,7 @@ export function PortfolioSource({
             All sources
           </button>
         </nav>
-        <Status feed={market} />
+        <Status feed={market} source="Market prices · CoinGecko" />
       </div>
       {expanded &&
         (!spot && favorites.ready && favorites.accountKey ? (

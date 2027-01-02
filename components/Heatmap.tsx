@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { heatPeriod } from "@/lib/views";
 import { updateQuery } from "@/lib/query";
 import { useTheme } from "next-themes";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { heatColor, limits, squarify, type Period } from "@/lib/heatmap";
 import { percent, type Asset } from "@/lib/markets";
 import type { Sector } from "@/lib/sectors";
@@ -15,6 +15,9 @@ import { FeedNotice } from "./FeedNotice";
 
 function Tiles({ assets, period }: { assets: Asset[]; period: Period }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [tapped, setTapped] = useState<string | null>(null);
+  const touch = useRef(false);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const dark = useTheme().resolvedTheme === "dark";
   const { format } = useTerminal();
@@ -26,14 +29,29 @@ function Tiles({ assets, period }: { assets: Asset[]; period: Period }) {
     observer.observe(ref.current!);
     return () => observer.disconnect();
   }, []);
-  const tiles = squarify(assets.slice(0, 100), size.width, size.height);
+  const tiles = useMemo(
+    () => squarify(assets.slice(0, 100), size.width, size.height),
+    [assets, size],
+  );
   const limit = limits[period];
   const legend = [-limit, 0, limit].map(
     (n) => heatColor(n, period, dark).backgroundColor,
   );
   return (
     <>
-      <div className="tile-map" ref={ref}>
+      <div
+        className="tile-map"
+        ref={ref}
+        onPointerLeave={(event) => {
+          if (event.pointerType === "mouse" && !tapped) setPreview(null);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            setPreview(null);
+            setTapped(null);
+          }
+        }}
+      >
         {tiles.map(({ asset: a, x, y, width, height }) => {
           const pct = percent(a[period]);
           const font = Math.min(
@@ -41,37 +59,90 @@ function Tiles({ assets, period }: { assets: Asset[]; period: Period }) {
             height * 0.26,
             (width - 16) / Math.max(a.symbol.length, pct.length * 0.6),
           );
+          const labeled = width >= 64 && height >= 54 && font >= 13;
+          const hint =
+            a.symbol.toUpperCase() + " · " + pct + " · " + format(a.cap, true);
           return (
-            <CoinLink
-              area="tile"
-              key={a.id}
-              coin={a.id}
-              prefetch={false}
-              aria-label={
-                a.name +
-                ", " +
-                format(a.cap, true) +
-                " market cap, " +
-                (period === "day" ? "24 hours" : "7 days") +
-                ", " +
-                (a[period] === null ? "change unavailable" : pct)
-              }
-              className="tile"
-              style={{
-                left: x,
-                top: y,
-                width,
-                height,
-                ...heatColor(a[period], period, dark),
-              }}
-            >
-              {width >= 64 && height >= 54 && font >= 13 && (
-                <span style={{ fontSize: font }}>
-                  {a.symbol}
-                  <small>{pct}</small>
+            <Fragment key={a.id}>
+              <CoinLink
+                area="tile"
+                coin={a.id}
+                prefetch={false}
+                onFocus={() => setPreview(a.id)}
+                onPointerDown={(event) => {
+                  touch.current = event.pointerType === "touch";
+                }}
+                onBlur={() => {
+                  setPreview(null);
+                  setTapped(null);
+                }}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === "mouse") setPreview(a.id);
+                }}
+                onClick={(event) => {
+                  // Let keyboard, mouse and modified clicks keep native link behavior.
+                  if (
+                    !labeled &&
+                    event.detail &&
+                    !event.metaKey &&
+                    !event.ctrlKey &&
+                    touch.current &&
+                    tapped !== a.id
+                  ) {
+                    event.preventDefault();
+                    setTapped(a.id);
+                    setPreview(a.id);
+                  }
+                }}
+                aria-label={
+                  a.name +
+                  " (" +
+                  a.symbol.toUpperCase() +
+                  ")" +
+                  ", " +
+                  format(a.cap, true) +
+                  " market cap, " +
+                  (period === "day" ? "24 hours" : "7 days") +
+                  ", " +
+                  (a[period] === null ? "change unavailable" : pct)
+                }
+                className="tile"
+                style={{
+                  left: x,
+                  top: y,
+                  width,
+                  height,
+                  ...heatColor(a[period], period, dark),
+                }}
+              >
+                {labeled && (
+                  <span style={{ fontSize: font }}>
+                    {a.symbol}
+                    <small>{pct}</small>
+                  </span>
+                )}
+              </CoinLink>
+              {preview === a.id && (
+                <span
+                  className="tile-hint"
+                  aria-hidden="true"
+                  style={{
+                    left: Math.min(
+                      Math.max(x + width / 2, 120),
+                      size.width - 120,
+                    ),
+                    top: y < 74 ? y + Math.min(height, 50) + 4 : y - 6,
+                    transform:
+                      y < 74 ? "translateX(-50%)" : "translate(-50%,-100%)",
+                  }}
+                >
+                  {hint}
+                  {!labeled && tapped === a.id && (
+                    <small>Tap again for details</small>
+                  )}
                 </span>
               )}
-            </CoinLink>
+            </Fragment>
           );
         })}
       </div>
@@ -177,7 +248,8 @@ function Sectors() {
       <p>
         Ranked by 24h change in total category market cap. Supply changes also
         affect this total. Chips show the largest coins by market cap and their
-        individual 24h price changes.
+        individual 24h price changes. CoinGecko assigns some assets to multiple
+        categories.
       </p>
       <div className="panel">
         {!feed.data ? (

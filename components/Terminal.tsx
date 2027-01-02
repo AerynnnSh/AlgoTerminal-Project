@@ -15,6 +15,8 @@ import {
 } from "react";
 import {
   CalendarDays,
+  Waves,
+  ChartColumn,
   ChartNoAxesCombined,
   LayoutDashboard,
   Layers,
@@ -30,7 +32,7 @@ import {
   X,
 } from "lucide-react";
 import { useTerminalSearch } from "@/lib/useTerminalSearch";
-import { destinations, isActive } from "@/lib/navigation";
+import { destinations, isActive, repositoryUrl } from "@/lib/navigation";
 import { useFeed, type Resource } from "@/lib/useFeed";
 import { useTracker } from "@/lib/useTracker";
 import { useFavorites } from "@/lib/useFavorites";
@@ -43,7 +45,8 @@ import {
   type Currency,
 } from "@/lib/markets";
 import type { globalMarket, fx } from "@/lib/normalize";
-import { Status, Change, Waiting } from "./MarketUI";
+import { Status, Change, Waiting, timeLabel } from "./MarketUI";
+import { AccountControl } from "./AccountControl";
 
 interface State {
   market: Resource<Asset[]>;
@@ -73,6 +76,8 @@ const icons = {
   "/heatmap": LayoutDashboard,
   "/news": Newspaper,
   "/calendar": CalendarDays,
+  "/whales": Waves,
+  "/ibit": ChartColumn,
 };
 
 // Next Link also changes the query on same-path navigation without popstate.
@@ -85,20 +90,65 @@ function QuerySync() {
 function MarketTabs() {
   const path = usePathname();
   const { clearDraft, favorites } = useTerminal();
+  const track = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const rail = track.current;
+    const current = rail?.querySelector<HTMLAnchorElement>("[aria-current]");
+    if (!rail || !current) return;
+    function edges() {
+      if (!rail) return;
+      const end = rail.scrollWidth - rail.clientWidth;
+      rail.toggleAttribute("data-scroll", end > 0);
+      rail.style.setProperty(
+        "--fade-left",
+        rail.scrollLeft > 1 ? "22px" : "0px",
+      );
+      rail.style.setProperty(
+        "--fade-right",
+        rail.scrollLeft < end - 1 ? "22px" : "0px",
+      );
+    }
+    function align() {
+      if (!rail || !current) return;
+      const center = current.offsetLeft + current.offsetWidth / 2;
+      rail.style.setProperty("--tab-left", current.offsetLeft + "px");
+      rail.style.setProperty("--tab-width", current.offsetWidth + "px");
+      if (rail.scrollWidth > rail.clientWidth)
+        rail.scrollLeft = center - rail.clientWidth / 2;
+      edges();
+    }
+    align();
+    rail.addEventListener("scroll", edges, { passive: true });
+    const resize = new ResizeObserver(align);
+    resize.observe(rail);
+    for (const tab of rail.querySelectorAll("a")) resize.observe(tab);
+    return () => {
+      resize.disconnect();
+      rail.removeEventListener("scroll", edges);
+    };
+  }, [path]);
   return (
-    <nav aria-label="Markets" className="tabs market-tabs">
+    <nav ref={track} aria-label="Markets" className="tabs market-tabs">
       {destinations.map(([href, label]) => {
         const Icon = icons[href];
         return (
           <Link
             key={href}
             href={href}
+            prefetch={false}
             onClick={clearDraft}
             aria-current={isActive(path, href) ? "page" : undefined}
           >
             <Icon size={18} />
             {label}
-            {href === "/favorites" && <span>{favorites.ids.length}</span>}
+            {href === "/favorites" &&
+              (favorites.ready ? (
+                <span className="favorite-count"> {favorites.ids.length}</span>
+              ) : (
+                !favorites.failed && (
+                  <span className="skeleton count-skeleton" aria-hidden />
+                )
+              ))}
           </Link>
         );
       })}
@@ -131,7 +181,9 @@ function SearchInput() {
           path.startsWith("/coin/") ||
           path === "/heatmap" ||
           path === "/news" ||
-          path === "/calendar"
+          path === "/calendar" ||
+          path === "/whales" ||
+          path === "/ibit"
         ) {
           router.push(search ? "/?" + new URLSearchParams({ q: search }) : "/");
           setSearch("");
@@ -198,7 +250,9 @@ function Overview() {
                 <Status feed={feed} />
               </div>
               <div className="market-value">
-                <strong>{format(stats.cap, true)}</strong>
+                <strong className="quote-value" key={format(stats.cap, true)}>
+                  {format(stats.cap, true)}
+                </strong>
                 {stats.change != null && (
                   <span className="change-tag">
                     <Change value={stats.change} /> 24h
@@ -253,7 +307,7 @@ export function Terminal({ children }: { children: React.ReactNode }) {
   });
   const { resolvedTheme, setTheme } = useTheme();
   const favorites = useFavorites();
-  const { configured } = favorites;
+  const [refreshAt, setRefreshAt] = useState<number | null>(null);
   const market = useFeed<Asset[]>("/api/market", refresh);
   const tracker = useTracker(
     favorites.ready ? favorites.accountKey : undefined,
@@ -273,16 +327,31 @@ export function Terminal({ children }: { children: React.ReactNode }) {
       localStorage.setItem("astra-unit", code);
     } catch {}
   }
-  const accountLabel =
-    configured === null
-      ? favorites.failed
-        ? "Unavailable"
-        : "Loading…"
-      : favorites.user
-        ? "Sign out"
-        : configured
-          ? "Sign in"
-          : "Guest";
+  useEffect(() => {
+    if (!refreshAt || market.busy) return;
+    const timer = setTimeout(() => setRefreshAt(null), 3200);
+    return () => clearTimeout(timer);
+  }, [refreshAt, market.busy]);
+  function refreshMarket() {
+    setRefreshAt(Date.now());
+    setRefresh((n) => n + 1);
+  }
+  function priceFeedback(requested: number) {
+    if (market.busy) return "Checking market prices…";
+    if (market.error)
+      return (
+        market.error +
+        (market.retryAt ? " · Retry at " + timeLabel(market.retryAt) : "")
+      );
+    if (!market.updatedAt) return "Prices unavailable";
+    const label =
+      market.updatedAt >= requested
+        ? "Prices updated "
+        : market.expiresAt > requested
+          ? "Prices still fresh · Updated "
+          : "Last snapshot ";
+    return label + timeLabel(market.updatedAt);
+  }
   return (
     <Context.Provider
       value={{
@@ -326,9 +395,11 @@ export function Terminal({ children }: { children: React.ReactNode }) {
                 title="Refresh market data"
                 aria-label="Refresh market data"
                 disabled={market.busy}
-                onClick={() => setRefresh((n) => n + 1)}
+                aria-busy={market.busy}
+                data-feedback={refreshAt !== null}
+                onClick={refreshMarket}
               >
-                <RefreshCw size={17} />
+                <RefreshCw key={refresh} size={17} />
               </button>
               <div
                 className="segments"
@@ -356,26 +427,7 @@ export function Terminal({ children }: { children: React.ReactNode }) {
                 <Sun size={20} />
                 <Moon size={20} />
               </button>
-              <button
-                className="account"
-                onClick={favorites.account}
-                disabled={!configured || favorites.pending}
-                title={
-                  configured === null
-                    ? favorites.failed
-                      ? "Account status unavailable"
-                      : "Checking account status"
-                    : !configured
-                      ? "GitHub sign-in is not configured"
-                      : favorites.user
-                        ? "Sign out of GitHub"
-                        : "Sign in with GitHub"
-                }
-                aria-label={accountLabel + " · GitHub"}
-              >
-                <Github size={18} />
-                <span>{accountLabel}</span>
-              </button>
+              <AccountControl account={favorites} />
             </div>
           </div>
         </header>
@@ -383,6 +435,11 @@ export function Terminal({ children }: { children: React.ReactNode }) {
           <MarketTabs />
         </div>
       </div>
+      {refreshAt !== null && (
+        <div className="refresh-note" role="status" key={refresh}>
+          {priceFeedback(refreshAt)}
+        </div>
+      )}
       <div className="wrap">
         {favorites.message && (
           <div className="notice" role="status">
@@ -421,23 +478,23 @@ export function Terminal({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       <footer className="wrap">
-        <div>
+        <div className="footer-brand">
           <Link className="brand" href="/" onClick={clearDraft}>
             AlgoTerminal
           </Link>
           <p>Crypto markets and portfolio tracking.</p>
-          <Status feed={market} source="Market data · CoinGecko" />
-          {configured === false && (
-            <p>Guest mode · GitHub sign-in is not configured</p>
-          )}
-          <a href="https://github.com/AerynnnSh/AlgoTerminal-Project">
-            GitHub repository
+          <a
+            className="repo-icon"
+            aria-label="GitHub repository"
+            href={repositoryUrl}
+          >
+            <Github size={21} aria-hidden />
           </a>
         </div>
         <div className="footer-links">
           <strong>Product</strong>
           {destinations.map(([href, label]) => (
-            <Link key={href} href={href} onClick={clearDraft}>
+            <Link key={href} href={href} prefetch={false} onClick={clearDraft}>
               {label}
             </Link>
           ))}
@@ -449,8 +506,14 @@ export function Terminal({ children }: { children: React.ReactNode }) {
           <a href="https://www.binance.com/">Binance</a>
           <a href="https://www.okx.com/">OKX</a>
           <a href="https://www.bitget.com/">Bitget</a>
-          <Link href="/news">RSS publishers</Link>
+          <Link href="/news" prefetch={false}>
+            RSS publishers
+          </Link>
           <a href="https://www.forexfactory.com/calendar">ForexFactory</a>
+          <a href="https://drpc.org/docs/ethereum-api">dRPC</a>
+          <a href="https://defillama.com/">DefiLlama</a>
+          <a href="https://mempool.space/">mempool.space</a>
+          <a href="https://btcfundflows.com/">btcfundflows</a>
         </div>
         <div className="legal">
           <span>© AerynnnSh</span>

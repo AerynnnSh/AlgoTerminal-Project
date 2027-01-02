@@ -15,7 +15,7 @@ export function FeedNotice({
   return (
     <div className="waiting" role="status">
       {feed.busy ? (
-        "Loading " + label + "…"
+        <span className="loading-copy">Loading {label}…</span>
       ) : (
         <>
           <strong>{label} unavailable</strong>

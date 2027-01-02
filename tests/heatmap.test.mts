@@ -112,6 +112,23 @@ test("sector ranking uses only selected categories, ranks null last and matches 
   assert.deepEqual(rankSectors([]), []);
 });
 
+test("category chips reflect verified CoinGecko IDs even when categories overlap", () => {
+  const ranking = rankSectors([
+    { id: "privacy", top_3_coins_id: ["zcash", "monero", "chainlink"] },
+    {
+      id: "real-world-assets-rwa",
+      top_3_coins_id: ["figure-heloc", "chainlink", "stellar"],
+    },
+    { id: "gaming", top_3_coins_id: ["another-asset"] },
+  ])!;
+  const quotes = markets([
+    { id: "chainlink", symbol: "link", name: "Chainlink", current_price: 10 },
+  ])!;
+  assert.deepEqual(
+    withLeaders(ranking, quotes).map((row) => row.leaders.map((c) => c.id)),
+    [["chainlink"], ["chainlink"], []],
+  );
+});
 test("legend and saturation share fixed percentage limits", () => {
   assert.deepEqual(limits, { day: 10, week: 25 });
 });

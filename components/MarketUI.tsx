@@ -54,6 +54,7 @@ export function Change({ value }: { value: Value }) {
   const rounded = value == null ? 0 : Number(value.toFixed(2));
   return (
     <span
+      key={rounded}
       className={"number " + (!rounded ? "" : rounded > 0 ? "gain" : "loss")}
     >
       {percent(value)}
@@ -89,18 +90,14 @@ export function Status({
   const state = freshness(feed, feed.busy, now);
   return (
     <div className="status" role="status">
-      {state && (!label || state === "Cached") && (
-        <span className={state === "Cached" ? "cached" : "live"}>{state}</span>
-      )}
+      {state === "Cached" && <span className="cached">{state}</span>}
       {" " + (label ?? source) + " "}
       {feed.updatedAt && (
         <time
           dateTime={new Date(feed.updatedAt).toISOString()}
           title={new Date(feed.updatedAt).toLocaleString()}
         >
-          {label
-            ? timeLabel(feed.updatedAt)
-            : "Updated " + timeLabel(feed.updatedAt)}
+          {(label ? "" : "Updated ") + timeLabel(feed.updatedAt)}
         </time>
       )}
       {feed.busy
@@ -135,7 +132,7 @@ export function Waiting({
   return (
     <div className="waiting" role="status">
       {feed.busy ? (
-        "Loading " + label + "…"
+        <span className="loading-copy">Loading {label}…</span>
       ) : (
         <>
           <strong>{label} unavailable</strong>
